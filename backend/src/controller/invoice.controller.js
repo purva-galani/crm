@@ -1,19 +1,25 @@
 const Invoice = require("../model/invoiceSchema.model");
+const Owner = require('../model/OwnerSchema.model');
 const nodemailer = require("nodemailer");
 const { storeNotification } = require('./notification.controller');
 const cron = require('node-cron');
 
 const remindEvent = async () => {
-    const io = require('../index'); // Get the initialized socket.io instance
+    const io = require('../index'); 
     const now = new Date();
-    const nowIST = new Date(now.getTime() + (5 * 60 + 30) * 60000); // Convert UTC to IST
-    const todayIST = nowIST.toISOString().split('T')[0]; // Today's date in IST (YYYY-MM-DD)
+    const nowIST = new Date(now.getTime() + (5 * 60 + 30) * 60000); 
+    const todayIST = nowIST.toISOString().split('T')[0]; 
     console.log('Cron job running at (IST):', nowIST.toISOString());
 
     try {
-        // Fetch all unpaid invoices
+        const owner = await Owner.findOne(); 
+
+        if (!owner) {
+            console.error("Owner details not found!");
+            return;
+        }
         const invoices = await Invoice.find({
-            status: "Unpaid", // Only unpaid invoices
+            status: "Unpaid", 
         });
 
         if (!invoices.length) {
@@ -25,17 +31,15 @@ const remindEvent = async () => {
             const dueDate = new Date(invoice.date);
             if (isNaN(dueDate.getTime())) {
                 console.error(`Invalid due date for invoice: ${invoice._id}`);
-                continue; // Skip invalid invoices
+                continue; 
             }
 
-            // Calculate reminder dates
             const threeDaysBefore = new Date(dueDate);
             threeDaysBefore.setDate(threeDaysBefore.getDate() - 3);
 
             const oneDayBefore = new Date(dueDate);
             oneDayBefore.setDate(oneDayBefore.getDate() - 1);
 
-            // Check if today matches any of the reminder dates
             const reminderDateType = todayIST === threeDaysBefore.toISOString().split('T')[0]
                 ? "3 Days Before"
                 : todayIST === oneDayBefore.toISOString().split('T')[0]
@@ -47,18 +51,16 @@ const remindEvent = async () => {
             if (reminderDateType) {
                 console.log(`Reminder (${reminderDateType}): ${invoice.customerName} has an unpaid invoice`);
 
-                // Emit reminder via socket.io
                 io.emit('reminder', {
                     id: invoice._id,
                     customerName: invoice.customerName,
                     companyName: invoice.companyName,
                     amount: invoice.remainingAmount,
-                    dueDate: dueDate.toISOString().split('T')[0], // Only date
+                    dueDate: dueDate.toISOString().split('T')[0], 
                     reminderType: reminderDateType,
                 });
                 console.log(`Reminder (${reminderDateType}) emitted for:`, invoice.customerName);
 
-                // Example of emitting a notification event from backend
                 io.emit('notification', {
                     _id: "invoice._id",
                     title: `Reminder (${reminderDateType}): Unpaid Invoice for ${invoice.companyName}`,
@@ -67,7 +69,6 @@ const remindEvent = async () => {
                     createdAt: new Date().toISOString(),
                 });
 
-                // Store notification in MongoDB
                 const notificationData = {
                     title: `Invoice Reminder (${reminderDateType}): Unpaid Invoice for ${invoice.companyName}`,
                     message: `Customer ${invoice.customerName} has an unpaid invoice of ₹${invoice.remainingAmount} for the product "${invoice.productName}". The due date is ${dueDate.toISOString().split('T')[0]}.`,
@@ -76,13 +77,25 @@ const remindEvent = async () => {
 
                 await storeNotification(notificationData);
 
-                // Send email reminder
-                const emailMessage = `Dear ${invoice.customerName},\n\nThis is a reminder (${reminderDateType}) to pay your outstanding invoice of ₹${invoice.remainingAmount}. Please make the payment at your earliest convenience.`;
+                const emailMessage = `
+                <p>Dear ${invoice.customerName},</p>
+            
+                <p>I hope this email finds you well.This is a gentle reminder <strong>(${reminderDateType})</strong> to pay your outstanding invoice of <strong>₹${invoice.remainingAmount}</strong>.</p>
+            
+                <p>We kindly request you to make the payment at your earliest convenience to avoid any inconvenience.</p>
+            
+                <p>Thank you for your prompt attention to this matter.</p>
+            
+                <p><strong>Best regards,</strong><br/>
+                [${owner.companyName}]</p>
+            `;            
 
                 await sendEmailReminder({
-                    params: { id: invoice._id },
-                    body: { message: emailMessage },
+                    to: invoice.emailAddress, 
+                    subject: "Invoice Payment Reminder",
+                    message: emailMessage,
                 });
+                
                 console.log(`Email sent (${reminderDateType}) for invoice #${invoice._id}`);
             } else {
                 console.log(`No reminder needed for invoice #${invoice._id}`);
@@ -93,9 +106,7 @@ const remindEvent = async () => {
     }
 };
 
-// Schedule the cron job to run every midnight (12:00 AM)
-cron.schedule('0 0 * * *', remindEvent, {
-    // timezone: "Asia/Kolkata", // Set the timezone to IST
+cron.schedule('0 * * * *', remindEvent, {
 });
 
 console.log('Cron job scheduled to run every midnight (12:00 AM IST).');
@@ -120,25 +131,14 @@ const invoiceAdd = async (req, res) => {
             paidAmount 
         } = req.body;
 
-        // Ensure values are numbers
         const parsedAmount = parseFloat(amount) || 0;
         const parsedDiscount = parseFloat(discount) || 0;
         const parsedGstRate = parseFloat(gstRate) || 0;
         const parsedPaidAmount = parseFloat(paidAmount) || 0;
-
-        // ✅ Correct Discount Calculation
         const discountedAmount = parsedAmount - (parsedAmount * (parsedDiscount / 100));
-
-        // ✅ GST Calculation
         const gstAmount = discountedAmount * (parsedGstRate / 100);
-
-        // ✅ Total without GST
         const totalWithoutGst = discountedAmount;
-
-        // ✅ Total with GST
         const totalWithGst = totalWithoutGst + gstAmount;
-
-        // ✅ Remaining Amount
         const remainingAmount = totalWithGst - parsedPaidAmount;
 
         const newInvoice = new Invoice({
@@ -293,20 +293,6 @@ const getPaidInvoices = async (req, res) => {
 
     try {
         const paidInvoices = await Invoice.find({ status: 'Paid' });
-
-        // Map to extract only the desired fields
-        // const response = unpaidInvoices.map(invoice => ({
-        //     companyName: invoice.companyName,
-        //     withGstAmount:invoice.withGstAmount,
-        //     mobile:invoice.mobile,
-        //     productName: invoice.productName,
-        //     endDate: invoice.date // Assuming 'date' is your end date
-        // }));
-
-        // res.status(200).json({
-        //     success: true,
-        //     data: response
-        // });
         res.status(200).json({
             success: true,
             data: paidInvoices
@@ -321,76 +307,38 @@ const getPaidInvoices = async (req, res) => {
 };
 
 const transporter = nodemailer.createTransport({
-    service: "gmail",  // Or another service like SendGrid
+    service: "gmail",  
     auth: {
-        user: process.env.EMAIL_USER,  // Get email from .env
-        pass: process.env.EMAIL_PASS,  // Get password from .env
+        user: process.env.EMAIL_USER,  
+        pass: process.env.EMAIL_PASS,  
     },
 });
 
 
-const sendEmailReminder = async (req, res) => {
-    const { to, subject = "(No Subject)", message = "(No Message)" } = req.body; // Provide default values
-    const attachments = req.files; // Get uploaded files
-  
+const sendEmailReminder = async ({ to, subject = "(No Subject)", message = "(No Message)" }) => {
     if (!to) {
-        return res.status(400).json({
-            success: false,
-            message: "The recipient's email (to) is required.",
-        });
+        throw new Error("Recipient email (to) is required.");
     }
-  
-    try {
-        const mailOptions = {
-            from: "purvagalani@gmail.com",
-            to: to,
-            subject: subject || "(No Subject)", // Use default if empty
-            html: message || "(No Message)", // Use default if empty
-            attachments: attachments
-                ? attachments.map(file => ({
-                      filename: file.originalname,
-                      path: file.path,
-                  }))
-                : [], // Handle case where there are no attachments
-        };
-  
-        transporter.sendMail(mailOptions, (error, info) => {
-            if (error) {
-                console.error("Error sending email:", error.message);
-                return res.status(500).json({
-                    success: false,
-                    message: "Error sending email: " + error.message,
-                });
-            }
-  
-            console.log("Email sent successfully: " + info.response);
-            res.status(200).json({
-                success: true,
-                message: `Email sent successfully to ${to}`,
-                data: info.response,
-            });
-        });
-    } catch (error) {
-        console.error("Error sending email:", error.message);
-        res.status(500).json({
-            success: false,
-            message: "Internal server error: " + error.message,
-        });
-    }
-  };
 
+    const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to,
+        subject,
+        html: message,
+    };
+
+    return transporter.sendMail(mailOptions);
+};
 
 const sendWhatsAppReminder = async (req, res) => {
     const { id } = req.params;
 
     try {
-        // Find the invoice by ID
         const invoice = await Invoice.findById(id);
         if (!invoice) {
             return res.status(404).json({ success: false, message: "Invoice not found" });
         }
 
-        // Construct the recipient's WhatsApp number
         const countryCode = '+91';
         const customerNumber = invoice.contactNumber;
         if (!customerNumber) {
@@ -398,20 +346,16 @@ const sendWhatsAppReminder = async (req, res) => {
         }
         const formattedNumber = `${countryCode}${customerNumber}`;
 
-        // Construct the reminder message
         const message = `Hello ${invoice.customerName},\n\nThis is a reminder to pay your outstanding invoice of ₹${invoice.remainingAmount}. Please make the payment at your earliest convenience.`;
 
-        // Simulate sending a WhatsApp message
         console.log(`Sending WhatsApp message to: ${formattedNumber}`);
         console.log(`Message: ${message}`);
 
-        // Respond with success
         res.status(200).json({
             success: true,
             message: "WhatsApp reminder sent successfully",
         });
     } catch (error) {
-        // Handle errors
         console.error("Error sending WhatsApp reminder:", error);
         res.status(500).json({
             success: false,

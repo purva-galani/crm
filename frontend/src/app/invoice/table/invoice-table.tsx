@@ -792,29 +792,24 @@ export default function InvoiceTable() {
                                 />
 
                                 <FormField
-                                    control={form.control}
-                                    name="date"
-                                    render={({ field }) => {
-                                        // Convert the Date object to a string in "YYYY-MM-DD" format
-                                        const dateValue = field.value ? format(field.value, "yyyy-MM-dd") : "";
-                                        return (
-                                            <FormItem>
-                                                <FormLabel>Invoice Date</FormLabel>
-                                                <FormControl>
-                                                    <Input
-                                                        type="date"
-                                                        value={dateValue}
-                                                        onChange={(e) => {
-                                                            // Convert the string back to a Date object
-                                                            const selectedDate = new Date(e.target.value);
-                                                            field.onChange(selectedDate);
-                                                        }}
-                                                    />
-                                                </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        );
-                                    }}
+                                control={form.control}
+                                name="date"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Invoice Date</FormLabel>
+                                    <FormControl>
+                                        <Input
+                                        type="date"
+                                        value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
+                                        onChange={(e) => {
+                                            const selectedDate = e.target.value ? new Date(e.target.value) : null;
+                                            field.onChange(selectedDate);
+                                        }}
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
                                 />
 
 
