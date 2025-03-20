@@ -122,7 +122,7 @@ const formSchema = z.object({
     amount: z.number().positive({ message: "Product amount is required" }),
     gstNumber: z.string().nonempty({ message: "GST number is required" }),
     status: z.enum(["Proposal", "New", "Discussion", "Demo", "Decided"]),
-    date: z.date().refine((val) => !isNaN(val.getTime()), { message: "Lead Date is required" }),
+    date: z.date().refine((val) => !isNaN(val.getTime()), { message: "Deal Date is required" }),
     endDate: z.date().refine((val) => !isNaN(val.getTime()), { message: "Final Date is required" }),
     notes: z.string().optional(),
     isActive: z.boolean(),
@@ -135,6 +135,7 @@ export default function DealTable() {
     const router = useRouter();
     const [isContactFormVisible, setIsContactFormVisible] = useState(false);
     const [isInvoiceFormVisible, setIsInvoiceFormVisible] = useState(false);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
     const [newInvoice, setNewInvoice] = useState<Invoice>({
         _id: "",
@@ -524,11 +525,11 @@ export default function DealTable() {
     }, [sortDescriptor, items]);
 
     const [isEditOpen, setIsEditOpen] = useState(false);
-    const [selectedLead, setSelectedLead] = useState<Deal | null>(null);
+    const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
 
     // Function to handle edit button click
     const handleEditClick = (Deals: Deal) => {
-        setSelectedLead(Deals);
+        setSelectedDeal(Deals);
         // Pre-fill the form with lead data
         form.reset({
             companyName: Deals.companyName,
@@ -548,50 +549,51 @@ export default function DealTable() {
         setIsEditOpen(true);
     };
 
-    // Function to handle delete button click
-    const handleDeleteClick = async (Deals: Deal) => {
-        if (!window.confirm("Are you sure you want to delete this deals?")) {
-            return;
-        }
+     // Function to handle delete button click
+     const handleDeleteClick = (Deals: Deal) => {
+        setSelectedDeal(Deals);
+        setIsDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!selectedDeal?._id) return;
 
         try {
-            const response = await fetch(`http://localhost:8000/api/v1/deal/deleteLead/${Deals._id}`, {
-                method: "DELETE",
-            });
+         const response = await fetch(`http://localhost:8000/api/v1/deal/deleteDeal/${selectedDeal._id}`, {
+             method: "DELETE",
+         });
 
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || "Failed to delete deal");
-            }
+         if (!response.ok) {
+             const errorData = await response.json();
+             throw new Error(errorData.message || "Failed to delete deal");
+         }
 
-            toast({
-                title: "Deal Deleted",
-                description: "The deal has been successfully deleted.",
-            });
+         toast({
+             title: "Deal Deleted",
+             description: "The deal has been successfully deleted.",
+         });
 
-            // Refresh the leads list
-            fetchdeal();
-        } catch (error) {
-            toast({
-                title: "Error",
-                description: error instanceof Error ? error.message : "Failed to delete lead",
-                variant: "destructive",
-            });
+         fetchdeal();
+     } catch (error) {
+         toast({
+             title: "Error",
+             description: error instanceof Error ? error.message : "Failed to delete deal",
+             variant: "destructive",
+         });
+     }finally {
+            setIsDeleteDialogOpen(false);
+            setSelectedDeal(null);
         }
     };
 
-
-
-
     const [isSubmitting, setIsSubmitting] = useState(false)
 
-
     async function onEdit(values: z.infer<typeof formSchema>) {
-        if (!selectedLead?._id) return;
+        if (!selectedDeal?._id) return;
 
         setIsSubmitting(true);
         try {
-            const response = await fetch(`http://localhost:8000/api/v1/deal/updateLead/${selectedLead._id}`, {
+            const response = await fetch(`http://localhost:8000/api/v1/deal/updateDeal/${selectedDeal._id}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(values),
@@ -607,12 +609,10 @@ export default function DealTable() {
                 description: "The deal has been successfully updated.",
             });
 
-            // Close dialog and reset form
             setIsEditOpen(false);
-            setSelectedLead(null);
+            setSelectedDeal(null);
             form.reset();
 
-            // Refresh the leads list
             fetchdeal();
         } catch (error) {
             toast({
@@ -655,7 +655,7 @@ export default function DealTable() {
                             <Trash2 className="h-4 w-4" />
                         </span>
                     </Tooltip>
-                    <Tooltip color="danger" content="Create Contact">
+                    <Tooltip color="danger" content="Add Contact">
                                             <span
                                                 className="text-lg text-danger cursor-pointer active:opacity-50"
                                                 onClick={() => handleAddContactClick(Deals)}
@@ -663,7 +663,7 @@ export default function DealTable() {
                                                 <ReceiptText className="h-4 w-4" />
                                             </span>
                                         </Tooltip>
-                                        <Tooltip color="danger" content="Create Invoice">
+                                        <Tooltip color="danger" content="Add Invoice">
                                             <span
                                                 className="text-lg text-danger cursor-pointer active:opacity-50"
                                                 onClick={() => handleAddInvoice(Deals)}
@@ -841,7 +841,7 @@ export default function DealTable() {
                             <h1 className="text-3xl font-bold mb-4 mt-4 text-center">Deal Record</h1>
                             <Table
                                 isHeaderSticky
-                                aria-label="Leads table with custom cells, pagination and sorting"
+                                aria-label="Deals table with custom cells, pagination and sorting"
                                 bottomContent={bottomContent}
                                 bottomContentPlacement="outside"
                                 classNames={{ wrapper: "max-h-[382px] overflow-y-auto" }}
@@ -1025,8 +1025,8 @@ export default function DealTable() {
                                             <FormControl>
                                                 <select
                                                     {...field}
-                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                                >
+                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
+                                                    >
                                                     <option value="Proposal">Proposal</option>
                                                     <option value="New">New</option>
                                                     <option value="Discussion">Discussion</option>
@@ -1117,7 +1117,7 @@ export default function DealTable() {
                                             <textarea
                                                 placeholder="Enter more details here..."
                                                 {...field}
-                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black resize-none"
                                                 rows={3}
                                             />
                                         </FormControl>
@@ -1141,8 +1141,36 @@ export default function DealTable() {
                 </DialogContent>
             </Dialog>
 
+            <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 
+                    sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]">
+                    <DialogHeader>
+                        <DialogTitle className="text-lg xs:text-base">Confirm Deletion</DialogTitle>
+                        <DialogDescription className="text-sm xs:text-xs">
+                            Are you sure you want to delete this invoice? This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex justify-end gap-4 mt-4">
+                        <Button
+                            variant="outline"
+                            onClick={() => setIsDeleteDialogOpen(false)}
+                            className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={handleDeleteConfirm}
+                                            className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs bg-gray-800"
+                        >
+                            Delete
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
             <Dialog open={isContactFormVisible} onOpenChange={(open) => setIsContactFormVisible(open)}>
-    <DialogContent className="w-[90vw] max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4">
+    <DialogContent className="w-[100vw] max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4">
         <DialogHeader>
             <DialogTitle>Add Contact</DialogTitle>
         </DialogHeader>
@@ -1297,7 +1325,7 @@ export default function DealTable() {
                                     onChange={(e) =>
                                         setNewContact({ ...newContact, description: e.target.value })
                                     }
-                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black resize-none"
                                     rows={3}
                                 />
                             </FormControl>
@@ -1314,317 +1342,337 @@ export default function DealTable() {
                             Submitting Contact...
                         </>
                     ) : (
-                        "Update Contact"
+                        "Add Contact"
                     )}
                 </Button>
             </form>
         </Form>
     </DialogContent>
 </Dialog>
+{isInvoiceFormVisible && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm"
+                onClick={() => setIsInvoiceFormVisible(false)} 
 
+               >
+                    <div className="bg-white p-4 rounded-md shadow-lg  w-11/12 sm:w-full max-w-3xl max-h-[80vh] overflow-y-auto"
+                                onClick={(e) => e.stopPropagation()} 
+>
+                        <h3 className="text-xl font-semibold text-gray-800 mb-4">
+                            Create Invoice
+                        </h3>
+                        <form
+                            onSubmit={handleInvocieSubmit}
+                            className="space-y-6 p-6 w-full"
+                        >
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="companyName"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Company Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="companyName"
+                                        id="companyName"
+                                        placeholder="Enter company name"
+                                        value={newInvoice.companyName}
+                                        onChange={(e) =>
+                                            setNewInvoice({
+                                                ...newInvoice,
+                                                companyName: e.target.value,
+                                            })
+                                        }
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="customerName"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Client / Customer Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="customerName"
+                                        id="customerName"
+                                        placeholder="Enter client / customer name"
+                                        value={newInvoice.customerName}
+                                        onChange={(e) =>
+                                            setNewInvoice({
+                                                ...newInvoice,
+                                                customerName: e.target.value,
+                                            })
+                                        }
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                        required
+                                    />
+                                </div>
 
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="contactNumber"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Contact Number (Optional)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="contactNumber"
+                                        id="contactNumber"
+                                        placeholder="Enter contact number"
+                                        value={newInvoice.contactNumber}
+                                        onChange={(e) =>
+                                            setNewInvoice({
+                                                ...newInvoice,
+                                                contactNumber: e.target.value,
+                                            })
+                                        }
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="emailAddress"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Email Address (Optional)
+                                    </label>
+                                    <input
+                                        type="email"
+                                        name="emailAddress"
+                                        id="emailAddress"
+                                        placeholder="Enter valid email address"
+                                        value={newInvoice.emailAddress}
+                                        onChange={(e) =>
+                                            setNewInvoice({
+                                                ...newInvoice,
+                                                emailAddress: e.target.value,
+                                            })
+                                        }
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                        required
+                                    />
+                                </div>
 
-<Dialog open={isInvoiceFormVisible} onOpenChange={(open) => setIsInvoiceFormVisible(open)}>
-                <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4">
-                    <DialogHeader>
-                        <DialogTitle>  Add Invoice</DialogTitle>
-                    </DialogHeader>
-                    <Form {...form}>
-                        <form onSubmit={handleInvocieSubmit} className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <FormField
-                                    control={form.control}
-                                    name="companyName"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Company Name</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter company name" value={newInvoice.companyName}
-                    onChange={(e) =>
-                      setNewInvoice({
-                        ...newInvoice,
-                        companyName: e.target.value,
-                      })
-                    }  />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="customerName"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Client / Customer Name</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter client / customer name"  value={newInvoice.customerName}
-                    onChange={(e) =>
-                      setNewInvoice({
-                        ...newInvoice,
-                        customerName: e.target.value,
-                      })
-                    }  />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="address"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Company Address (Optional)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="address"
+                                        id="address"
+                                        placeholder="Enter full company address"
+                                        value={newInvoice.address}
+                                        onChange={(e) =>
+                                            setNewInvoice({ ...newInvoice, address: e.target.value })
+                                        }
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="gstNumber"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        GST Number (Optional)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="gstNumber"
+                                        id="gstNumber"
+                                        placeholder="Enter GST number"
+                                        value={newInvoice.gstNumber}
+                                        onChange={(e) =>
+                                            setNewInvoice({
+                                                ...newInvoice,
+                                                gstNumber: e.target.value,
+                                            })
+                                        }
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                    />
+                                </div>
+
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="productName"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Product Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="productName"
+                                        id="productName"
+                                        placeholder="Enter product name"
+                                        value={newInvoice.productName}
+                                        onChange={(e) =>
+                                            setNewInvoice({
+                                                ...newInvoice,
+                                                productName: e.target.value,
+                                            })
+                                        }
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="amount"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Product Amount
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="amount"
+                                        id="amount"
+                                        placeholder="Enter product amount"
+                                        value={newInvoice.amount}
+                                        onChange={handleChange}
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="discount"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Discount (Optional)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="discount"
+                                        id="discount"
+                                        placeholder="Enter discount"
+                                        value={newInvoice.discount}
+                                        onChange={handleChange}
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="gstRate"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        GST Rate (Optional)
+                                    </label>
+                                    <select
+                                        name="gstRate"
+                                        id="gstRate"
+                                        value={newInvoice.gstRate}
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                        onChange={handleChange}
+                                    >
+                                        <option value="">Select GST Rate</option>
+                                        <option value="0">0%</option>
+                                        <option value="5">5%</option>
+                                        <option value="12">12%</option>
+                                        <option value="18">18%</option>
+                                        <option value="28">28%</option>
+                                        <option value="35">35%</option>
+                                    </select>
+                                </div>
+
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="paidAmount"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Paid Amount
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="paidAmount"
+                                        id="paidAmount"
+                                        placeholder="Enter paid amount"
+                                        value={newInvoice.paidAmount}
+                                        onChange={handleChange}
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label
+                                        htmlFor="remainingAmount"
+                                        className="text-sm font-medium text-gray-700"
+                                    >
+                                        Remaining Amount
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="remainingAmount"
+                                        id="remainingAmount"
+                                        value={newInvoice.remainingAmount}
+                                        onChange={handleChange}
+                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                    />
+                                </div>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                                <FormField
-                                    control={form.control}
-                                    name="contactNumber"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Contact Number (Optional)</FormLabel>
-                                            <FormControl>
-                                                <Input
-                                                    placeholder="Enter contact number"
-                                                    type="tel"
-                                                     value={newInvoice.contactNumber}
-                    onChange={(e) =>
-                      setNewInvoice({
-                        ...newInvoice,
-                        contactNumber: e.target.value,
-                      })
-                    }
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="emailAddress"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Email Address (Optional)</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter valid email address"       value={newInvoice.emailAddress}
-                    onChange={(e) =>
-                      setNewInvoice({
-                        ...newInvoice,
-                        emailAddress: e.target.value,
-                      })
-                    } />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                                <FormField
-                                    control={form.control}
-                                    name="address"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Company Address (Optional)</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter full company address"  value={newInvoice.address}
-                    onChange={(e) =>
-                      setNewInvoice({ ...newInvoice, address: e.target.value })
-                    } />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="gstNumber"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>GST Number (Optional)</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter GST number"  value={newInvoice.gstNumber}
-                    onChange={(e) =>
-                      setNewInvoice({
-                        ...newInvoice,
-                        gstNumber: e.target.value,
-                      })
-                    } />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                                <FormField
-                                    control={form.control}
-                                    name="productName"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Product Name</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter product name"      value={newInvoice.productName}
-                    onChange={(e) =>
-                      setNewInvoice({
-                        ...newInvoice,
-                        productName: e.target.value,
-                      })
-                    } />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="amount"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Product Amount</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter product amount" type="number"   value={newInvoice.amount}
-                    onChange={handleChange} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                                <FormField
-                                    control={form.control}
-                                    name="discount"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Discount (Optional)</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter discount" type="number"  value={newInvoice.discount}
-                    onChange={handleChange} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="gstRate"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>GST Rate (Optional)</FormLabel>
-                                            <FormControl>
-                                                <select
-                                                    value={newInvoice.gstRate}
-                                                    onChange={handleChange}
-                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                                >
-                                                    <option value="">Select GST Rate</option>
-                                                    <option value="0">0%</option>
-                                                    <option value="5">5%</option>
-                                                    <option value="12">12%</option>
-                                                    <option value="18">18%</option>
-                                                    <option value="28">28%</option>
-                                                    <option value="35">35%</option>
-                                                </select>
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                                <FormField
-                                    control={form.control}
-                                    name="paidAmount"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Paid Amount</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Enter paid amount"   value={newInvoice.paidAmount}
-                    onChange={handleChange} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="remainingAmount"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Remaining Amount</FormLabel>
-                                            <FormControl>
-                                                <Input type="number"   value={newInvoice.remainingAmount}
-                    onChange={handleChange} readOnly />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                                <FormField
-                                    control={form.control}
+                            <div className="form-group">
+                                <label
+                                    htmlFor="status"
+                                    className="text-sm font-medium text-gray-700"
+                                >
+                                    Status
+                                </label>
+                                <select
                                     name="status"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Status</FormLabel>
-                                            <FormControl>
-                                                <select
-                                                      value={newInvoice.status}
-                    onChange={(e) =>
-                      setNewInvoice({ ...newInvoice, status: e.target.value })
-                    }
-                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                                >
-                                                    <option value="Paid">Paid</option>
-                                                    <option value="Unpaid">Unpaid</option>
-                                                </select>
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
+                                    id="status"
+                                    value={newInvoice.status}
+                                    onChange={(e) =>
+                                        setNewInvoice({ ...newInvoice, status: e.target.value })
+                                    }
+                                    className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                >
+                                    <option value="paid">Paid</option>
+                                    <option value="unpaid">Unpaid</option>
+                                </select>
+                           </div> 
+                            <div className="form-group">
+                                <label
+                                    htmlFor="date"
+                                    className="text-sm font-medium text-gray-700"
+                                >
+                                    Invoice Date
+                                </label>
+                                <input
+                                    type="date"
+                                    name="date"
+                                    id="date"
+                                    value={newInvoice.date}
+                                    onChange={(e) =>
+                                        setNewInvoice({ ...newInvoice, date: e.target.value })
+                                    }
+                                    className="w-full p-3 border border-gray-300 rounded-md text-black"
+                                    required
                                 />
-                                            <div className="form-group">
-                  <label
-                    htmlFor="date"
-                    className="text-sm font-medium text-gray-700"
-                  >
-                    Date
-                  </label>
-                  <input
-                    type="date"
-                    name="date"
-                    id="date"
-                    value={newInvoice.date}
-                    onChange={(e) =>
-                      setNewInvoice({ ...newInvoice, date: e.target.value })
-                    }
-                    className="w-full p-3 border border-gray-300 rounded-md text-black"
-                    required
-                  />
-                </div>
                             </div>
 
                             <Button type="submit" className="w-full" disabled={isSubmitting}>
                                 {isSubmitting ? (
                                     <>
                                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        Submitting...
+                                        Submitting Contact...
                                     </>
                                 ) : (
-                                    "Update Invoice"
+                                    "Add Invoice"
                                 )}
                             </Button>
                         </form>
-                    </Form>
-                </DialogContent>
-            </Dialog>
-
-
+                    </div>
+                </div>
+            )}
         </div>
-
     );
 }
