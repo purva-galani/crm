@@ -104,13 +104,11 @@ export default function App() {
     Paid: "text-gray-800 border-2 border-black",
   };
 
-  const formatDate = (dateString: string | undefined | null): string => {
-    if (!dateString) return "N/A"; // Handle missing or empty date
+  const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "Invalid Date"; // Handle incorrect format
     return date.toISOString().split("T")[0];
   };
-  
+
   const handleDragStart = (e: React.DragEvent, invoice: Invoice, fromStatus: string) => {
     e.dataTransfer.setData("invoice", JSON.stringify(invoice));
     e.dataTransfer.setData("fromStatus", fromStatus);
@@ -149,9 +147,9 @@ export default function App() {
 
   return (
     <SidebarProvider>
-    <AppSidebar />
-    <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 border-b">
+      <AppSidebar />
+      <SidebarInset>
+      <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 border-b">
             <div className="flex items-center gap-2 px-4">
                 <SidebarTrigger className="-ml-1" />
                 <Separator orientation="vertical" className="mr-2 h-4"/>
@@ -185,6 +183,7 @@ export default function App() {
                 </div>
             </div>
         </header>
+
         <div className="p-6">
           {error && <p className="text-red-500 text-center">{error}</p>}
 
@@ -214,7 +213,7 @@ export default function App() {
 
                   <div className="mt-4 flex flex-col gap-3 min-h-[250px] max-h-[500px] overflow-y-auto">
                     {invoiceStatus.length === 0 ? (
-                      <p className="text-center text-gray-500">No invoices available</p>
+                      <p className="text-center text-gray-500">No invoice available</p>
                     ) : (
                       invoiceStatus.map((invoice) => (
                         <div

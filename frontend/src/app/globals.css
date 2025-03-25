@@ -77,6 +77,16 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
+
+/* Hide scrollbar for Chrome, Safari, and Edge */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for Firefox */
+.scrollbar-hide {
+  scrollbar-width: none;
+}
 /* Hide scrollbar for all scrollable elements */
 .scrollable {
   max-height: 650px;
@@ -124,6 +134,7 @@ html {
   background-color: white;
   padding: 10px;
   gap:12px;
+  border: 1px solid #2d3f5a;
 }
 
 .card p {
@@ -276,6 +287,8 @@ body {
   cursor: not-allowed;
 }
 
+
+/* Responsive Design */
 @media (max-width: 640px) {
   .form-box {
     padding: 16px;
@@ -322,25 +335,7 @@ body {
 
 @media (min-width: 1025px) {
   .notification-panel {
-    width: 24rem; 
+    width: 24rem; /* 96 in Tailwind */
     height: 100%;
   }
-}
-
-.event-text {
-  white-space: nowrap; 
-  overflow: hidden; 
-  text-overflow: ellipsis; 
-  max-width: 100%; 
-  display: block;
-}
-
-/* Hide scrollbar for Chrome, Safari, and Edge */
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
-/* Hide scrollbar for Firefox */
-.scrollbar-hide {
-  scrollbar-width: none;
 }

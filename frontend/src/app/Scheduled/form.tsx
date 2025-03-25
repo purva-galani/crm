@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 
 const eventSchema = z.object({
-  subject: z.string().min(2, { message: "Subject is required." }),
+  subject: z.string().nonempty({ message: "Subject is required." }),
   assignedUser: z.string().optional(),
   location: z.string().optional(),
   customer: z.string().optional(),
@@ -150,8 +150,8 @@ export default function ScheduledEventForm() {
                 <FormControl>
                   <select
                     {...field}
-                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
-                    >
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
+                  >
                     <option value="call">Call</option>
                     <option value="Meeting">Meeting</option>
                     <option value="Demo">Demo</option>
@@ -171,8 +171,8 @@ export default function ScheduledEventForm() {
                 <FormControl>
                   <select
                     {...field}
-                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
-                    >
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
+                  >
                     <option value="one-time">One Time</option>
                     <option value="Daily">Daily</option>
                     <option value="Weekly">Weekly</option>
@@ -196,8 +196,8 @@ export default function ScheduledEventForm() {
                 <FormControl>
                   <select
                     {...field}
-                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
-                    >
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
+                  >
                     <option value="Scheduled">Schedule</option>
                     <option value="Postpone">Postpone</option>
                     <option value="Completed">Complete</option>
@@ -217,8 +217,8 @@ export default function ScheduledEventForm() {
                 <FormControl>
                   <select
                     {...field}
-                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
-                    >
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
+                  >
                     <option value="High">High</option>
                     <option value="Medium">Medium</option>
                     <option value="Low">Low</option>
@@ -235,32 +235,29 @@ export default function ScheduledEventForm() {
             control={form.control}
             name="date"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Event Date</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                      >
-                        {field.value ? format(new Date(field.value), "dd-MM-yyyy") : <span>Pick a date</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value ? new Date(field.value) : undefined}
-                      onSelect={field.onChange}
-
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
+              <div className="form-group">
+                <label htmlFor="date" className="text-sm font-medium text-gray-700">
+                  Event or meeting Date
+                </label>
+                <input
+                  type="date"
+                  name="date"
+                  id="date"
+                  value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
+                  onChange={(e) => field.onChange(new Date(e.target.value))}
+                  className="w-full p-3 border border-gray-400 rounded-md text-black custom-input cursor-pointer"
+                  required
+              />
+              <style>
+                  {`
+              .custom-input:focus {
+                  border-color: black !important;
+                  box-shadow: none !important;
+                  outline: none !important;
+              }
+              `}
+              </style>
+              </div>
             )}
           />
         </div>
@@ -275,7 +272,7 @@ export default function ScheduledEventForm() {
                 <textarea
                   placeholder="Enter more details here..."
                   {...field}
-                  className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black resize-none"
+                  className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black resize-none"
                   rows={3}
                 />
               </FormControl>

@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { CalendarIcon, Edit, Trash2, Loader2, PlusCircle, SearchIcon, ChevronDownIcon,ReceiptText,SquareUser} from "lucide-react"
+import { CalendarIcon, Edit, Trash2, Loader2, PlusCircle, SearchIcon, ChevronDownIcon, ReceiptText, SquareUser } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { toast } from "@/hooks/use-toast"
 import { z } from "zod"
@@ -65,13 +65,52 @@ interface Invoice {
     remainingAmount: number;
 }
 
+export const invoiceSchema = z.object({
+    companyName: z.string().nonempty({ message: "Company name is required" }),
+    customerName: z.string().nonempty({ message: "Customer name is required" }),
+    contactNumber: z
+        .string()
+        .regex(/^\d*$/, { message: "Contact number must be numeric" })
+        .optional(),
+    emailAddress: z.string().optional(),
+    address: z.string().optional(),
+    gstNumber: z.string().optional(),
+    productName: z.string().nonempty({ message: "Product name is required" }),
+    amount: z.coerce.number().positive({ message: "Product amount is required" }),
+    discount: z.coerce.number().optional(),
+    gstRate: z.coerce.number().optional(),
+    status: z.enum(["Paid", "Unpaid"]),
+    date: z.coerce.date({ message: "Invoice Date is required" }),
+    paidAmount: z.coerce.number().optional(),
+    remainingAmount: z.coerce.number().optional(),
+    totalWithoutGst: z.coerce.number().optional(),
+    totalWithGst: z.coerce.number().optional(),
+});
+
+const contactSchema = z.object({
+    companyName: z.string().min(2, { message: "Company name is required." }),
+    customerName: z.string().min(2, { message: "Customer name is required." }),
+    contactNumber: z
+        .string()
+        .regex(/^\d*$/, { message: "Contact number must be numeric" })
+        .nonempty({ message: "Contact number is required" }),
+    emailAddress: z.string().email({ message: "Invalid email address." }),
+    address: z.string().min(2, { message: "Company address is required." }),
+    gstNumber: z.string().min(1, { message: "GST number is required." }),
+    description: z.string().optional(),
+});
+
+
 const generateUniqueId = () => {
     return Math.random().toString(36).substring(2) + Date.now().toString(36);
 };
 
 const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    return date.toISOString().split("T")[0]; // Returns "YYYY-MM-DD"
+    const day = String(date.getDate()).padStart(2, '0');  // Ensure two digits for day
+    const month = String(date.getMonth() + 1).padStart(2, '0');  // Get month and ensure two digits
+    const year = date.getFullYear();  // Get the full year
+    return `${day}-${month}-${year}`;  // Returns "dd-mm-yyyy"
 };
 
 const columns = [
@@ -232,223 +271,10 @@ export default function DealTable() {
         direction: "ascending",
     });
     const [page, setPage] = useState(1);
+    const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
+    const [dealToDelete, setDealToDelete] = useState<Deal | null>(null);
 
-    const handleAddContactClick = (deal: Deal) => {
-        setIsContactFormVisible(true);
-
-        // Pre-populate the contact form with the lead's information
-        setNewContact({
-            companyName: deal.companyName,
-            customerName: deal.customerName,
-            contactNumber: deal.contactNumber || "", // Default to empty if not available
-            emailAddress: deal.emailAddress,
-            address: deal.address,
-            gstNumber: deal.gstNumber, // Optional, you can leave this empty or populate based on your needs
-            description: "", // Optional, same as above
-        });
-    };
-
-    const handleAddInvoice = (deal: Deal) => {
-        setIsInvoiceFormVisible(true);
-
-        // Pre-populate the contact form with the lead's information
-        setNewInvoice({
-            _id: "", // Default empty string, assuming this will be set later
-            companyName: deal.companyName,
-            customerName: deal.customerName,
-            contactNumber: deal.contactNumber || "", // Default to empty if not available
-            emailAddress: deal.emailAddress,
-            address: deal.address,
-            gstNumber: deal.gstNumber,
-            productName: deal.productName,
-            amount: deal.amount, // Default to 0 (since amount is a number)
-            discount: 0, // Default to 0 (since discount is a number)
-            gstRate: 0, // Default to 0 (since gstRate is a number)
-            status: "", // Default empty string for status
-            date: "", // Default empty string for date
-            totalWithGst: 0, // Default to 0 (since totalWithGst is a number)
-            totalWithoutGst: 0, // Default to 0 (since totalWithoutGst is a number)
-            paidAmount: 0, // Default to 0 (since paidAmount is a number)
-            remainingAmount: 0, // Default to 0 (since remainingAmount is a number)
-        });
-    };
-
-    const handleInvocieSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        // Basic validation: Check if any required field is empty
-        const {
-            companyName,
-            customerName,
-            contactNumber,
-            emailAddress,
-            address,
-            gstNumber,
-        } = newInvoice;
-
-        if (
-            !companyName ||
-            !customerName ||
-            !contactNumber ||
-            !emailAddress ||
-            !address ||
-            !gstNumber
-        ) {
-            toast({
-                title: "Error",
-                description: "Plwasem Fill  The All the field sre required",
-            });
-            return;
-        }
-        try {
-            // Assuming you have an endpoint for saving contacts
-            await axios.post(
-                "http://localhost:8000/api/v1/invoice/invoiceAdd",
-                newInvoice
-            );
-            setIsInvoiceFormVisible(false);
-            setNewInvoice({
-                _id: "",
-                companyName: "",
-                customerName: "",
-                contactNumber: "",
-                emailAddress: "",
-                address: "",
-                gstNumber: "",
-                productName: "",
-                amount: 0,
-                discount: 0,
-                gstRate: 0,
-                status: "Paid",
-                date: "",
-                totalWithoutGst: 0,
-                totalWithGst: 0,
-                paidAmount: 0,
-                remainingAmount: 0,
-            });
-
-            toast({
-                title: "Invoice Sunmitted",
-                description: "The Invoice has been successfully Added.",
-            });
-        } catch (error) {
-            console.error("Error saving contact:", error);
-            toast({
-                title: "Failed To Add Invoice",
-                description: "The Invoice has been Failed .",
-            });
-        }
-    };
-
-    const calculateGST = (
-        amount: number,
-        discount: number,
-        gstRate: number,
-        paidAmount: number
-      ) => {
-        // Subtract the discount from the amount to get the discounted amount
-        const discountedAmount = amount - amount * (discount / 100);
-        const gstAmount = discountedAmount * (gstRate / 100); // Calculate GST on the discounted amount
-        const totalWithoutGst = discountedAmount;
-        const totalWithGst = discountedAmount + gstAmount; // Add GST to the discounted amount
-        const remainingAmount = totalWithGst - paidAmount; // Calculate the remaining amount
-    
-        return {
-          totalWithoutGst,
-          totalWithGst,
-          remainingAmount,
-        };
-      };
-    
-      const handleChange = (
-        e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-      ) => {
-        const { name, value } = e.target;
-        const updatedInvoice = { ...newInvoice, [name]: value };
-    
-        if (
-          name === "amount" ||
-          name === "discount" ||
-          name === "gstRate" ||
-          name === "paidAmount"
-        ) {
-          const { totalWithoutGst, totalWithGst, remainingAmount } = calculateGST(
-            updatedInvoice.amount,
-            updatedInvoice.discount,
-            updatedInvoice.gstRate,
-            updatedInvoice.paidAmount
-          );
-    
-          setNewInvoice({
-            ...updatedInvoice,
-            totalWithoutGst,
-            totalWithGst,
-            remainingAmount,
-          });
-        } else {
-          setNewInvoice(updatedInvoice);
-        }
-      };
-      const handleContactSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        // Basic validation: Check if any required field is empty
-        const {
-            companyName,
-            customerName,
-            contactNumber,
-            emailAddress,
-            address,
-            gstNumber,
-            description,
-        } = newContact;
-
-        if (
-            !companyName ||
-            !customerName ||
-            !contactNumber ||
-            !emailAddress ||
-            !address ||
-            !gstNumber ||
-            !description
-        ) {
-
-            toast({
-                title: "Error",
-                description: `Please Fill All Fields Are Required`,
-            })
-        }
-        try {
-            // Assuming you have an endpoint for saving contacts
-            await axios.post(
-                "http://localhost:8000/api/v1/contact/createContact",
-                newContact
-            );
-            setIsContactFormVisible(false);
-            setNewContact({
-                companyName: "",
-                customerName: "",
-                contactNumber: "",
-                emailAddress: "",
-                address: "",
-                gstNumber: "",
-                description: "",
-            });
-            toast({
-                title: "Contact Submitted",
-                description: `Your Contact has been successfully submitted.`,
-            })
-        } catch (error) {
-            console.error("Error saving contact:", error);
-
-            toast({
-                title: "Error",
-                description: `Your Contact has been Failed to submit.`,
-            })
-        }
-    };
-
-
+ 
     // Form setup
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -469,6 +295,228 @@ export default function DealTable() {
         },
     })
 
+       const contactformSchema = contactSchema;
+         const contactform = useForm<z.infer<typeof contactSchema>>({
+                resolver: zodResolver(contactSchema),
+                defaultValues: {
+                    companyName: "",
+                    customerName: "",
+                    contactNumber: "",
+                    emailAddress: "",
+                    address: "",
+                    gstNumber: "",
+                    description: "",
+                },
+            });
+    
+        const invoiceformSchema = invoiceSchema;
+        const invoiceform = useForm<z.infer<typeof invoiceSchema>>({
+            resolver: zodResolver(invoiceformSchema),
+            defaultValues: {
+                companyName: "",
+                customerName: "",
+                contactNumber: "",
+                emailAddress: "",
+                address: "",
+                gstNumber: "",
+                productName: "",
+                amount: 0,
+                discount: 0,
+                gstRate: 0,
+                status: "Unpaid",
+                date: new Date(),
+                totalWithoutGst: 0,
+                totalWithGst: 0,
+                paidAmount: "",
+                remainingAmount: 0,
+            }
+        })
+    
+        const handleAddContactClick = (deal: Deal) => {
+            setIsContactFormVisible(true);
+    
+            // Pre-populate the contact form with the lead's information
+            contactform.reset({
+                companyName: deal.companyName,
+                customerName: deal.customerName,
+                contactNumber: deal.contactNumber || "", // Default to empty if not available
+                emailAddress: deal.emailAddress,
+                address: deal.address,
+                gstNumber: deal.gstNumber, // Optional, you can leave this empty or populate based on your needs
+                description: "", // Optional, same as above
+            });
+        };
+    
+        const handleAddInvoice = (deal: Deal) => {
+            setIsInvoiceFormVisible(true);
+    
+            // Pre-populate the invoice form with the lead's information
+            invoiceform.reset({
+                companyName: deal.companyName,
+                customerName: deal.customerName,
+                contactNumber: deal.contactNumber || "",
+                emailAddress: deal.emailAddress,
+                address: deal.address,
+                gstNumber: deal.gstNumber,
+                productName: deal.productName,
+                amount: parseFloat(deal.amount) || 0,
+                discount: 0,
+                gstRate: 0,
+                status: "Unpaid",
+                date: new Date(),
+                totalWithoutGst: 0,
+                totalWithGst: 0,
+                paidAmount: 0,
+                remainingAmount: 0,
+            });
+        };
+    
+        const handleInvoiceSubmit = async (values: z.infer<typeof invoiceSchema>) => {
+            try {
+                setIsSubmitting(true);
+    
+                // Calculate all values
+                const {
+                    totalWithoutGst,
+                    totalWithGst,
+                    remainingAmount
+                } = calculateGST(
+                    values.amount,
+                    values.discount,
+                    values.gstRate,
+                    values.paidAmount
+                );
+    
+                const invoiceData = {
+                    ...values,
+                    totalWithoutGst,
+                    totalWithGst,
+                    remainingAmount,
+                    date: format(values.date, "yyyy-MM-dd")
+                };
+    
+                await axios.post(
+                    "http://localhost:8000/api/v1/invoice/invoiceAdd",
+                    invoiceData
+                );
+    
+                toast({
+                    title: "Invoice Created",
+                    description: "The invoice has been successfully created",
+                });
+    
+                setIsInvoiceFormVisible(false);
+                invoiceform.reset();
+            } catch (error) {
+                console.error("Error creating invoice:", error);
+                toast({
+                    title: "Error",
+                    description: "There was an error creating the invoice",
+                    variant: "destructive",
+                });
+            } finally {
+                setIsSubmitting(false);
+            }
+        };
+    
+        const calculateGST = (
+            amount: number,
+            discount: number,
+            gstRate: number,
+            paidAmount: number
+        ) => {
+            // Subtract the discount from the amount to get the discounted amount
+            const discountedAmount = amount - (amount * (discount / 100));
+            const gstAmount = discountedAmount * (gstRate / 100);
+            const totalWithoutGst = discountedAmount;
+            const totalWithGst = discountedAmount + gstAmount;
+            const remainingAmount = totalWithGst - paidAmount;
+    
+            return {
+                discountedAmount,
+                gstAmount,
+                totalWithoutGst,
+                totalWithGst,
+                remainingAmount
+            };
+        };
+    
+        const handleChange = (
+            e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+        ) => {
+            const { name, value } = e.target;
+            const updatedInvoice = { ...newInvoice, [name]: value };
+    
+            if (
+                name === "amount" ||
+                name === "discount" ||
+                name === "gstRate" ||
+                name === "paidAmount"
+            ) {
+                const { totalWithoutGst, totalWithGst, remainingAmount } = calculateGST(
+                    updatedInvoice.amount,
+                    updatedInvoice.discount,
+                    updatedInvoice.gstRate,
+                    updatedInvoice.paidAmount
+                );
+    
+                setNewInvoice({
+                    ...updatedInvoice,
+                    totalWithoutGst,
+                    totalWithGst,
+                    remainingAmount,
+                });
+            } else {
+                setNewInvoice(updatedInvoice);
+            }
+        };
+    
+        const updateCalculatedFields = () => {
+            const values = invoiceform.getValues();
+            const {
+                totalWithoutGst,
+                totalWithGst,
+                remainingAmount
+            } = calculateGST(
+                values.amount,
+                values.discount,
+                values.gstRate,
+                values.paidAmount
+            );
+    
+            invoiceform.setValue('totalWithoutGst', totalWithoutGst);
+            invoiceform.setValue('totalWithGst', totalWithGst);
+            invoiceform.setValue('remainingAmount', remainingAmount);
+        };
+
+          const handleContactSubmit = async (values: z.infer<typeof contactSchema>) => {
+                try {
+                    setIsSubmitting(true);
+                    
+                    await axios.post(
+                        "http://localhost:8000/api/v1/contact/createContact",
+                        values
+                    );
+                    
+                    setIsContactFormVisible(false);
+                    contactform.reset();
+                    
+                    toast({
+                        title: "Contact Submitted",
+                        description: "The contact has been successfully created",
+                    });
+                } catch (error) {
+                    console.error("Error saving contact:", error);
+                    toast({
+                        title: "Error",
+                        description: "There was an error creating the contact",
+                        variant: "destructive",
+                    });
+                } finally {
+                    setIsSubmitting(false);
+                }
+            };
+        
     const hasSearchFilter = Boolean(filterValue);
 
     const headerColumns = React.useMemo(() => {
@@ -549,8 +597,8 @@ export default function DealTable() {
         setIsEditOpen(true);
     };
 
-     // Function to handle delete button click
-     const handleDeleteClick = (Deals: Deal) => {
+    // Function to handle delete button click
+    const handleDeleteClick = (Deals: Deal) => {
         setSelectedDeal(Deals);
         setIsDeleteDialogOpen(true);
     };
@@ -559,28 +607,28 @@ export default function DealTable() {
         if (!selectedDeal?._id) return;
 
         try {
-         const response = await fetch(`http://localhost:8000/api/v1/deal/deleteDeal/${selectedDeal._id}`, {
-             method: "DELETE",
-         });
+            const response = await fetch(`http://localhost:8000/api/v1/deal/deleteDeal/${selectedDeal._id}`, {
+                method: "DELETE",
+            });
 
-         if (!response.ok) {
-             const errorData = await response.json();
-             throw new Error(errorData.message || "Failed to delete deal");
-         }
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || "Failed to delete deal");
+            }
 
-         toast({
-             title: "Deal Deleted",
-             description: "The deal has been successfully deleted.",
-         });
+            toast({
+                title: "Deal Deleted",
+                description: "The deal has been successfully deleted",
+            });
 
-         fetchdeal();
-     } catch (error) {
-         toast({
-             title: "Error",
-             description: error instanceof Error ? error.message : "Failed to delete deal",
-             variant: "destructive",
-         });
-     }finally {
+            fetchdeal();
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: error instanceof Error ? error.message : "Failed to delete deal",
+                variant: "destructive",
+            });
+        } finally {
             setIsDeleteDialogOpen(false);
             setSelectedDeal(null);
         }
@@ -605,8 +653,8 @@ export default function DealTable() {
             }
 
             toast({
-                title: "deal Updated",
-                description: "The deal has been successfully updated.",
+                title: "Deal Updated",
+                description: "The deal has been successfully updated",
             });
 
             setIsEditOpen(false);
@@ -617,7 +665,7 @@ export default function DealTable() {
         } catch (error) {
             toast({
                 title: "Error",
-                description: error instanceof Error ? error.message : "Failed to update deal",
+                description: error instanceof Error ? error.message : "There was an error updating the deal",
                 variant: "destructive",
             });
         } finally {
@@ -633,13 +681,13 @@ export default function DealTable() {
         }
 
         if (columnKey === "notes") {
-            return cellValue || "No note available";
+            return cellValue || "N/A";
         }
 
         if (columnKey === "actions") {
             return (
                 <div className="relative flex items-center gap-2">
-                    <Tooltip content="Update">
+                    <Tooltip>
                         <span
                             className="text-lg text-default-400 cursor-pointer active:opacity-50"
                             onClick={() => handleEditClick(Deals)}
@@ -647,7 +695,7 @@ export default function DealTable() {
                             <Edit className="h-4 w-4" />
                         </span>
                     </Tooltip>
-                    <Tooltip color="danger" content="Delete">
+                    <Tooltip>
                         <span
                             className="text-lg text-danger cursor-pointer active:opacity-50"
                             onClick={() => handleDeleteClick(Deals)}
@@ -655,22 +703,22 @@ export default function DealTable() {
                             <Trash2 className="h-4 w-4" />
                         </span>
                     </Tooltip>
-                    <Tooltip color="danger" content="Add Contact">
-                                            <span
-                                                className="text-lg text-danger cursor-pointer active:opacity-50"
-                                                onClick={() => handleAddContactClick(Deals)}
-                                            >
-                                                <ReceiptText className="h-4 w-4" />
-                                            </span>
-                                        </Tooltip>
-                                        <Tooltip color="danger" content="Add Invoice">
-                                            <span
-                                                className="text-lg text-danger cursor-pointer active:opacity-50"
-                                                onClick={() => handleAddInvoice(Deals)}
-                                            >
-                                                <SquareUser className="h-4 w-4" />
-                                            </span>
-                                        </Tooltip>
+                    <Tooltip>
+                        <span
+                            className="text-lg text-danger cursor-pointer active:opacity-50"
+                            onClick={() => handleAddContactClick(Deals)}
+                        >
+                            <ReceiptText className="h-4 w-4" />
+                        </span>
+                    </Tooltip>
+                    <Tooltip>
+                        <span
+                            className="text-lg text-danger cursor-pointer active:opacity-50"
+                            onClick={() => handleAddInvoice(Deals)}
+                        >
+                            <SquareUser className="h-4 w-4" />
+                        </span>
+                    </Tooltip>
                 </div>
             );
         }
@@ -748,11 +796,11 @@ export default function DealTable() {
                                     const newKeys = new Set<string>(Array.from(keys as Iterable<string>));
                                     setVisibleColumns(newKeys);
                                 }}
-                                className="min-w-[180px] sm:min-w-[220px] max-h-96 overflow-auto rounded-lg shadow-lg p-2 bg-white border border-gray-300"
+                                className="min-w-[180px] sm:min-w-[220px] max-h-96 overflow-auto rounded-lg shadow-lg p-2 bg-white border border-gray-300 hide-scrollbar"
                             >
                                 {columns.map((column) => (
-                                    <DropdownItem 
-                                        key={column.uid} 
+                                    <DropdownItem
+                                        key={column.uid}
                                         className="capitalize px-4 py-2 rounded-md text-gray-800 hover:bg-gray-200 transition-all"
                                     >
                                         {column.name}
@@ -839,6 +887,7 @@ export default function DealTable() {
                     <div className="lg:col-span-12">
                         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
                             <h1 className="text-3xl font-bold mb-4 mt-4 text-center">Deal Record</h1>
+                            <h1 className="text-1xl mb-4 mt-4 text-center">Create a new deal for your company</h1>
                             <Table
                                 isHeaderSticky
                                 aria-label="Deals table with custom cells, pagination and sorting"
@@ -878,14 +927,50 @@ export default function DealTable() {
                 </div>
             </div>
 
-            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4">
+            <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 
+                    sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]">
+                    <DialogHeader>
+                        <DialogTitle className="text-lg xs:text-base">Confirm Deletion</DialogTitle>
+                        <DialogDescription className="text-sm xs:text-xs">
+                            Are you sure you want to delete this invoice? This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex justify-end gap-4 mt-4">
+                        <Button
+                            variant="outline"
+                            onClick={() => setIsDeleteDialogOpen(false)}
+                            className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={handleDeleteConfirm}
+                            className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs bg-gray-800"
+                        >
+                            Delete
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isEditOpen} onOpenChange={(open) => {
+                if (!open) {
+                    setIsEditOpen(false);
+                }
+            }}>
+                <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4"
+                onInteractOutside={(e) => {
+                    e.preventDefault();
+                }}
+                >
                     <DialogHeader>
                         <DialogTitle>Update Deal</DialogTitle>
                     </DialogHeader>
                     <Form {...form}>
                         <form onSubmit={form.handleSubmit(onEdit)} className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <FormField
                                     control={form.control}
                                     name="companyName"
@@ -991,7 +1076,7 @@ export default function DealTable() {
                                                     type="number"
                                                     {...field}
                                                     onChange={(e) => {
-                                                        const value = e.target.valueAsNumber || 0;
+                                                        const value = e.target.valueAsNumber || "";
                                                         field.onChange(value);
                                                     }}
                                                 />
@@ -1025,8 +1110,8 @@ export default function DealTable() {
                                             <FormControl>
                                                 <select
                                                     {...field}
-                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
-                                                    >
+                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
+                                                >
                                                     <option value="Proposal">Proposal</option>
                                                     <option value="New">New</option>
                                                     <option value="Discussion">Discussion</option>
@@ -1045,63 +1130,58 @@ export default function DealTable() {
                                     control={form.control}
                                     name="date"
                                     render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Deal Date</FormLabel>
-                                            <Popover>
-                                                <PopoverTrigger asChild>
-                                                    <FormControl>
-                                                        <Button
-                                                            variant={"outline"}
-                                                            className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                                                        >
-                                                            {field.value ? format(field.value, "dd-MM-yyyy") : <span>Pick a date</span>}
-                                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                                        </Button>
-                                                    </FormControl>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="w-auto p-0" align="start">
-                                                    <Calendar
-                                                        mode="single"
-
-                                                        onSelect={field.onChange}
-                                                        initialFocus
-                                                    />
-                                                </PopoverContent>
-                                            </Popover>
-                                            <FormMessage />
-                                        </FormItem>
+                                        <div className="form-group">
+                                            <label htmlFor="date" className="text-sm font-medium text-gray-700">
+                                                Lead Date
+                                            </label>
+                                            <input
+                                                type="date"
+                                                name="date"
+                                                id="date"
+                                                value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
+                                                onChange={(e) => field.onChange(new Date(e.target.value))}
+                                                className="w-full p-3 border border-gray-400 rounded-md text-black custom-input cursor-pointer"
+                                                required
+                                            />
+                                            <style>
+                                                {`
+                                            .custom-input:focus {
+                                                border-color: black !important;
+                                                box-shadow: none !important;
+                                                outline: none !important;
+                                            }
+                                            `}
+                                            </style>
+                                        </div>
                                     )}
                                 />
-
                                 <FormField
                                     control={form.control}
                                     name="endDate"
                                     render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Final Date</FormLabel>
-                                            <Popover>
-                                                <PopoverTrigger asChild>
-                                                    <FormControl>
-                                                        <Button
-                                                            variant={"outline"}
-                                                            className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                                                        >
-                                                            {field.value ? format(field.value, "dd-MM-yyyy") : <span>Pick a date</span>}
-                                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                                        </Button>
-                                                    </FormControl>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="w-auto p-0" align="start">
-                                                    <Calendar
-                                                        mode="single"
-
-                                                        onSelect={field.onChange}
-                                                        initialFocus
-                                                    />
-                                                </PopoverContent>
-                                            </Popover>
-                                            <FormMessage />
-                                        </FormItem>
+                                        <div className="form-group">
+                                            <label htmlFor="endDate" className="text-sm font-medium text-gray-700">
+                                                Final Date
+                                            </label>
+                                            <input
+                                                type="date"
+                                                name="endDate"
+                                                id="endDate"
+                                                value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
+                                                onChange={(e) => field.onChange(new Date(e.target.value))}
+                                                className="w-full p-3 border border-gray-400 rounded-md text-black custom-input cursor-pointer"
+                                                required
+                                            />
+                                            <style>
+                                                {`
+                                            .custom-input:focus {
+                                                border-color: black !important;
+                                                box-shadow: none !important;
+                                                outline: none !important;
+                                            }
+                                            `}
+                                            </style>
+                                        </div>
                                     )}
                                 />
                             </div>
@@ -1117,7 +1197,7 @@ export default function DealTable() {
                                             <textarea
                                                 placeholder="Enter more details here..."
                                                 {...field}
-                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black resize-none"
+                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black resize-none"
                                                 rows={3}
                                             />
                                         </FormControl>
@@ -1141,524 +1221,156 @@ export default function DealTable() {
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-                <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 
-                    sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]">
+            <Dialog open={isContactFormVisible} onOpenChange={(open) => {
+                if (!open) {
+                    setIsContactFormVisible(false);
+                }
+            }}>
+                <DialogContent className="w-[100vw] max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4"
+                onInteractOutside={(e) => {
+                    e.preventDefault();
+                }}
+                >
                     <DialogHeader>
-                        <DialogTitle className="text-lg xs:text-base">Confirm Deletion</DialogTitle>
-                        <DialogDescription className="text-sm xs:text-xs">
-                            Are you sure you want to delete this invoice? This action cannot be undone.
-                        </DialogDescription>
+                        <DialogTitle>Create Contact</DialogTitle>
                     </DialogHeader>
-                    <div className="flex justify-end gap-4 mt-4">
-                        <Button
-                            variant="outline"
-                            onClick={() => setIsDeleteDialogOpen(false)}
-                            className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs"
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="destructive"
-                            onClick={handleDeleteConfirm}
-                                            className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs bg-gray-800"
-                        >
-                            Delete
-                        </Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={isContactFormVisible} onOpenChange={(open) => setIsContactFormVisible(open)}>
-    <DialogContent className="w-[100vw] max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4">
-        <DialogHeader>
-            <DialogTitle>Add Contact</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-            <form onSubmit={handleContactSubmit} className="space-y-6">
-                {/* First row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="companyName"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Company Name</FormLabel>
-                                <FormControl>
-                                    <Input 
-                                        className="w-full" 
-                                        placeholder="Enter company name"
-                                        value={newContact.companyName}
-                                        onChange={(e) =>
-                                            setNewContact({ ...newContact, companyName: e.target.value })
-                                        } 
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="customerName"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Client / Customer Name</FormLabel>
-                                <FormControl>
-                                    <Input 
-                                        className="w-full" 
-                                        placeholder="Enter client / customer Name"
-                                        value={newContact.customerName}
-                                        onChange={(e) =>
-                                            setNewContact({ ...newContact, customerName: e.target.value })
-                                        }
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
-
-                {/* Second row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="contactNumber"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Contact Number</FormLabel>
-                                <FormControl>
-                                    <Input 
-                                        className="w-full"
-                                        placeholder="Enter contact number" 
-                                        value={newContact.contactNumber}
-                                        onChange={(e) =>
-                                            setNewContact({ ...newContact, contactNumber: e.target.value })
-                                        } 
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="emailAddress"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Email Address</FormLabel>
-                                <FormControl>
-                                    <Input 
-                                        className="w-full"
-                                        placeholder="Enter valid email address"
-                                        value={newContact.emailAddress}
-                                        onChange={(e) =>
-                                            setNewContact({
-                                                ...newContact,
-                                                emailAddress: e.target.value,
-                                            })
-                                        } 
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
-
-                {/* Third row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="address"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Company Address</FormLabel>
-                                <FormControl>
-                                    <Input 
-                                        className="w-full"
-                                        placeholder="Enter company address"
-                                        value={newContact.address}
-                                        onChange={(e) =>
-                                            setNewContact({ ...newContact, address: e.target.value })
-                                        } 
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="gstNumber"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>GST Number</FormLabel>
-                                <FormControl>
-                                    <Input 
-                                        className="w-full"
-                                        placeholder="Enter GST number"
-                                        value={newContact.gstNumber}
-                                        onChange={(e) =>
-                                            setNewContact({ ...newContact, gstNumber: e.target.value })
-                                        }  
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
-
-                {/* Notes */}
-                <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Notes (Optional)</FormLabel>
-                            <FormControl>
-                                <textarea
-                                    placeholder="Enter more details here..."
-                                    value={newContact.description}
-                                    onChange={(e) =>
-                                        setNewContact({ ...newContact, description: e.target.value })
-                                    }
-                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black resize-none"
-                                    rows={3}
+                    <Form {...contactform}>
+                        <form onSubmit={contactform.handleSubmit(handleContactSubmit)} className="space-y-6">
+                            {/* First row */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                    control={contactform.control}
+                                    name="companyName"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Company Name</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    className="w-full"
+                                                    placeholder="Enter company name"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
                                 />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
-                {/* Submit Button */}
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? (
-                        <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Submitting Contact...
-                        </>
-                    ) : (
-                        "Add Contact"
-                    )}
-                </Button>
-            </form>
-        </Form>
-    </DialogContent>
-</Dialog>
-{isInvoiceFormVisible && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm"
-                onClick={() => setIsInvoiceFormVisible(false)} 
-
-               >
-                    <div className="bg-white p-4 rounded-md shadow-lg  w-11/12 sm:w-full max-w-3xl max-h-[80vh] overflow-y-auto"
-                                onClick={(e) => e.stopPropagation()} 
->
-                        <h3 className="text-xl font-semibold text-gray-800 mb-4">
-                            Create Invoice
-                        </h3>
-                        <form
-                            onSubmit={handleInvocieSubmit}
-                            className="space-y-6 p-6 w-full"
-                        >
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="companyName"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Company Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="companyName"
-                                        id="companyName"
-                                        placeholder="Enter company name"
-                                        value={newInvoice.companyName}
-                                        onChange={(e) =>
-                                            setNewInvoice({
-                                                ...newInvoice,
-                                                companyName: e.target.value,
-                                            })
-                                        }
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                        required
-                                    />
-                                </div>
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="customerName"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Client / Customer Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="customerName"
-                                        id="customerName"
-                                        placeholder="Enter client / customer name"
-                                        value={newInvoice.customerName}
-                                        onChange={(e) =>
-                                            setNewInvoice({
-                                                ...newInvoice,
-                                                customerName: e.target.value,
-                                            })
-                                        }
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="contactNumber"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Contact Number (Optional)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="contactNumber"
-                                        id="contactNumber"
-                                        placeholder="Enter contact number"
-                                        value={newInvoice.contactNumber}
-                                        onChange={(e) =>
-                                            setNewInvoice({
-                                                ...newInvoice,
-                                                contactNumber: e.target.value,
-                                            })
-                                        }
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                        required
-                                    />
-                                </div>
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="emailAddress"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Email Address (Optional)
-                                    </label>
-                                    <input
-                                        type="email"
-                                        name="emailAddress"
-                                        id="emailAddress"
-                                        placeholder="Enter valid email address"
-                                        value={newInvoice.emailAddress}
-                                        onChange={(e) =>
-                                            setNewInvoice({
-                                                ...newInvoice,
-                                                emailAddress: e.target.value,
-                                            })
-                                        }
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="address"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Company Address (Optional)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="address"
-                                        id="address"
-                                        placeholder="Enter full company address"
-                                        value={newInvoice.address}
-                                        onChange={(e) =>
-                                            setNewInvoice({ ...newInvoice, address: e.target.value })
-                                        }
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                        required
-                                    />
-                                </div>
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="gstNumber"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        GST Number (Optional)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="gstNumber"
-                                        id="gstNumber"
-                                        placeholder="Enter GST number"
-                                        value={newInvoice.gstNumber}
-                                        onChange={(e) =>
-                                            setNewInvoice({
-                                                ...newInvoice,
-                                                gstNumber: e.target.value,
-                                            })
-                                        }
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="productName"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Product Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="productName"
-                                        id="productName"
-                                        placeholder="Enter product name"
-                                        value={newInvoice.productName}
-                                        onChange={(e) =>
-                                            setNewInvoice({
-                                                ...newInvoice,
-                                                productName: e.target.value,
-                                            })
-                                        }
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                    />
-                                </div>
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="amount"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Product Amount
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="amount"
-                                        id="amount"
-                                        placeholder="Enter product amount"
-                                        value={newInvoice.amount}
-                                        onChange={handleChange}
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="discount"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Discount (Optional)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="discount"
-                                        id="discount"
-                                        placeholder="Enter discount"
-                                        value={newInvoice.discount}
-                                        onChange={handleChange}
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                    />
-                                </div>
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="gstRate"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        GST Rate (Optional)
-                                    </label>
-                                    <select
-                                        name="gstRate"
-                                        id="gstRate"
-                                        value={newInvoice.gstRate}
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                        onChange={handleChange}
-                                    >
-                                        <option value="">Select GST Rate</option>
-                                        <option value="0">0%</option>
-                                        <option value="5">5%</option>
-                                        <option value="12">12%</option>
-                                        <option value="18">18%</option>
-                                        <option value="28">28%</option>
-                                        <option value="35">35%</option>
-                                    </select>
-                                </div>
-
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="paidAmount"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Paid Amount
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="paidAmount"
-                                        id="paidAmount"
-                                        placeholder="Enter paid amount"
-                                        value={newInvoice.paidAmount}
-                                        onChange={handleChange}
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                    />
-                                </div>
-                                <div className="form-group">
-                                    <label
-                                        htmlFor="remainingAmount"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Remaining Amount
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="remainingAmount"
-                                        id="remainingAmount"
-                                        value={newInvoice.remainingAmount}
-                                        onChange={handleChange}
-                                        className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="form-group">
-                                <label
-                                    htmlFor="status"
-                                    className="text-sm font-medium text-gray-700"
-                                >
-                                    Status
-                                </label>
-                                <select
-                                    name="status"
-                                    id="status"
-                                    value={newInvoice.status}
-                                    onChange={(e) =>
-                                        setNewInvoice({ ...newInvoice, status: e.target.value })
-                                    }
-                                    className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                >
-                                    <option value="paid">Paid</option>
-                                    <option value="unpaid">Unpaid</option>
-                                </select>
-                           </div> 
-                            <div className="form-group">
-                                <label
-                                    htmlFor="date"
-                                    className="text-sm font-medium text-gray-700"
-                                >
-                                    Invoice Date
-                                </label>
-                                <input
-                                    type="date"
-                                    name="date"
-                                    id="date"
-                                    value={newInvoice.date}
-                                    onChange={(e) =>
-                                        setNewInvoice({ ...newInvoice, date: e.target.value })
-                                    }
-                                    className="w-full p-3 border border-gray-300 rounded-md text-black"
-                                    required
+                                <FormField
+                                    control={contactform.control}
+                                    name="customerName"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Client / Customer Name</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    className="w-full"
+                                                    placeholder="Enter client / customer Name"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
                                 />
                             </div>
 
+                            {/* Second row */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                    control={contactform.control}
+                                    name="contactNumber"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Contact Number</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    className="w-full"
+                                                    placeholder="Enter contact number"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={contactform.control}
+                                    name="emailAddress"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Email Address</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    className="w-full"
+                                                    placeholder="Enter valid email address"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+
+                            {/* Third row */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                    control={contactform.control}
+                                    name="address"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Company Address</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    className="w-full"
+                                                    placeholder="Enter company address"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={contactform.control}
+                                    name="gstNumber"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>GST Number</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    className="w-full"
+                                                    placeholder="Enter GST number"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+
+                            {/* Notes */}
+                            <FormField
+                                control={contactform.control}
+                                name="description"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Notes (Optional)</FormLabel>
+                                        <FormControl>
+                                            <textarea
+                                                placeholder="Enter more details here..."
+                                                {...field}
+                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black resize-none"
+                                                rows={3}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            {/* Submit Button */}
                             <Button type="submit" className="w-full" disabled={isSubmitting}>
                                 {isSubmitting ? (
                                     <>
@@ -1666,13 +1378,334 @@ export default function DealTable() {
                                         Submitting Contact...
                                     </>
                                 ) : (
-                                    "Add Invoice"
+                                    "Create Contact"
                                 )}
                             </Button>
                         </form>
-                    </div>
-                </div>
-            )}
+                    </Form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isInvoiceFormVisible} onOpenChange={(open) => {
+                if (!open) {
+                    setIsInvoiceFormVisible(false);
+                }
+            }}>
+                <DialogContent className="w-[100vw] max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4"
+                onInteractOutside={(e) => {
+                    e.preventDefault();
+                }}
+                >
+                    <DialogHeader>
+                        <DialogTitle>Create Invoice</DialogTitle>
+                    </DialogHeader>
+
+                    <Form {...invoiceform}>
+                        <form onSubmit={invoiceform.handleSubmit(handleInvoiceSubmit)} className="space-y-6">
+                            {/* First row */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="companyName"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Company Name</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    placeholder="Enter company name"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="customerName"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Client / Customer Name</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    placeholder="Enter client / customer name"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+
+                            {/* Second row */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="contactNumber"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Contact Number (Optional)</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    placeholder="Enter contact number"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="emailAddress"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Email Address (Optional)</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    placeholder="Enter valid email address"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+
+                            {/* Third row */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="address"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Company Address (Optional)</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    placeholder="Enter company address"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="gstNumber"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>GST Number (Optional)</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    placeholder="Enter GST number"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+
+                            {/* Fourth row */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="productName"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Product Name</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    placeholder="Enter product name"
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="amount"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Amount</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    type="number"
+                                                    placeholder="Enter amount"
+                                                    {...field}
+                                                    onChange={(e) => {
+                                                        const value = e.target.valueAsNumber || 0;
+                                                        field.onChange(value);
+                                                        updateCalculatedFields();
+                                                    }}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="discount"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Discount (%) (Optional)</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    type="number"
+                                                    placeholder="Enter discount"
+                                                    {...field}
+                                                    onChange={(e) => {
+                                                        const value = e.target.valueAsNumber || 0;
+                                                        field.onChange(value);
+                                                        updateCalculatedFields();
+                                                    }}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="gstRate"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>GST Rate (%) (Optional)</FormLabel>
+                                            <FormControl>
+                                                <select
+                                                    {...field}
+                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
+                                                    onChange={(e) => {
+                                                        const value = Number(e.target.value);
+                                                        field.onChange(value);
+                                                        updateCalculatedFields();
+                                                    }}
+                                                >
+                                                    <option value="0">0%</option>
+                                                    <option value="5">5%</option>
+                                                    <option value="12">12%</option>
+                                                    <option value="18">18%</option>
+                                                    <option value="28">28%</option>
+                                                </select>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="paidAmount"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Paid Amount</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    type="number"
+                                                    placeholder="Enter paid amount"
+                                                    {...field}
+                                                    onChange={(e) => {
+                                                        const value = e.target.valueAsNumber || 0;
+                                                        field.onChange(value);
+                                                        updateCalculatedFields();
+                                                    }}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="remainingAmount"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Remaining Amount</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    type="number"
+                                                    placeholder="Remaining amount"
+                                                    {...field}
+                                                    readOnly
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+
+                            {/* Seventh row */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="status"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Status</FormLabel>
+                                            <FormControl>
+                                                <select
+                                                    {...field}
+                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
+                                                >
+                                                    <option value="Paid">Paid</option>
+                                                    <option value="Unpaid">Unpaid</option>
+                                                </select>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={invoiceform.control}
+                                    name="date"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Invoice Date</FormLabel>
+                                            <FormControl>
+                                                <Input
+                                                    type="date"
+                                                    {...field}
+                                                    value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
+                                                    onChange={(e) => field.onChange(new Date(e.target.value))}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+
+
+                            <Button type="submit" className="w-full" disabled={isSubmitting}>
+                                {isSubmitting ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Creating Invoice...
+                                    </>
+                                ) : (
+                                    "Create Invoice"
+                                )}
+                            </Button>
+                        </form>
+                    </Form>
+                </DialogContent>
+            </Dialog>
+
         </div>
+
     );
 }
+
+
+
+

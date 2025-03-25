@@ -37,7 +37,10 @@ const generateUniqueId = () => {
 
 const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    return date.toISOString().split("T")[0]; // Returns "YYYY-MM-DD"
+    const day = String(date.getDate()).padStart(2, '0');  // Ensure two digits for day
+    const month = String(date.getMonth() + 1).padStart(2, '0');  // Get month and ensure two digits
+    const year = date.getFullYear();  // Get the full year
+    return `${day}/${month}/${year}`;  // Returns "dd-mm-yyyy"
 };
 
 const columns = [
@@ -67,7 +70,7 @@ const complaintSchema = z.object({
     emailAddress: z.string().optional(),
     subject: z.string().min(2, { message: "Subject is required." }),
     date: z.date().optional(),
-    caseStatus: z.enum(["Pending", "Resolved", "In Progress"]),
+    caseStatus: z.enum(["Pending", "Resolved", "InProgress"]),
     priority: z.enum(["High", "Medium", "Low"]),
     caseOrigin: z.string().optional(),
 });
@@ -77,6 +80,8 @@ export default function ComplaintTable() {
     const [error, setError] = useState<string | null>(null);
     const [selectedKeys, setSelectedKeys] = useState<Iterable<string> | 'all' | undefined>(undefined);
     const router = useRouter();
+    const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
+    const [complaintToDelete, setComplaintToDelete] = useState<Complaint | null>(null);
 
     const fetchComplaints = async () => {
         try {
@@ -106,6 +111,7 @@ export default function ComplaintTable() {
         direction: "ascending",
     });
     const [page, setPage] = useState(1);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
     const handleSortChange = (column: string) => {
         setSortDescriptor((prevState) => {
@@ -158,12 +164,13 @@ export default function ComplaintTable() {
                 const searchableFields = {
                     companyName: complaint.companyName,
                     complainerName: complaint.complainerName,
-                    emailAddress: complaint.emailAddress,
                     contactNumber: complaint.contactNumber,
-                    date: complaint.date,
-                    caseStatus: complaint.caseStatus,
-                    priority: complaint.priority,
+                    emailAddress: complaint.emailAddress,
+                    subject: complaint.subject,
                     caseOrigin: complaint.caseOrigin,
+                    date: complaint.date,
+                    priority: complaint.priority,
+                    caseStatus: complaint.caseStatus,
                 };
 
                 return Object.values(searchableFields).some(value =>
@@ -210,7 +217,7 @@ export default function ComplaintTable() {
             contactNumber: complaint.contactNumber,
             subject: complaint.subject,
             date: new Date(complaint.date),
-            caseStatus: complaint.caseStatus as "Pending" | "Resolved" | "In Progress",
+            caseStatus: complaint.caseStatus as "Pending" | "Resolved" | "InProgress",
             priority: complaint.priority as "High" | "Medium" | "Low",
             caseOrigin: complaint.caseOrigin,
         });
@@ -219,13 +226,15 @@ export default function ComplaintTable() {
 
 
     // Function to handle delete button click
-    const handleDeleteClick = async (complaint: Complaint) => {
-        if (!window.confirm("Are you sure you want to delete this deal?")) {
-            return;
-        }
+    const handleDeleteClick = (complaint: Complaint) => {
+        setSelectedcomplaint(complaint);
+        setIsDeleteDialogOpen(true);
+    };
 
+    const handleDeleteConfirm = async () => {
+        if (!selectedcomplaint?._id) return;
         try {
-            const response = await fetch(`http://localhost:8000/api/v1/complaint/deleteComplaint/${complaint._id}`, {
+            const response = await fetch(`http://localhost:8000/api/v1/complaint/deleteComplaint/${selectedcomplaint._id}`, {
                 method: "DELETE",
             });
 
@@ -247,9 +256,11 @@ export default function ComplaintTable() {
                 description: error instanceof Error ? error.message : "Failed to delete complaint",
                 variant: "destructive",
             });
+        } finally {
+            setIsDeleteDialogOpen(false);
+            setSelectedcomplaint(null);
         }
     };
-
     const [isSubmitting, setIsSubmitting] = useState(false)
     async function onEdit(values: z.infer<typeof complaintSchema>) {
         if (!selectedcomplaint?._id) return;
@@ -268,8 +279,8 @@ export default function ComplaintTable() {
             }
 
             toast({
-                title: "deal Updated",
-                description: "The deal has been successfully updated.",
+                title: "Complaint Updated",
+                description: "The complaint has been successfully updated",
             });
 
             // Close dialog and reset form
@@ -282,7 +293,7 @@ export default function ComplaintTable() {
         } catch (error) {
             toast({
                 title: "Error",
-                description: error instanceof Error ? error.message : "Failed to update deal",
+                description: error instanceof Error ? error.message : "There was an error updating the complaint",
                 variant: "destructive",
             });
         } finally {
@@ -294,19 +305,21 @@ export default function ComplaintTable() {
     const renderCell = React.useCallback((complaint: Complaint, columnKey: string) => {
         const cellValue = complaint[columnKey as keyof Complaint];
 
-        // Format dates if the column is "date" or "endDate"
+        // Format date fields
         if ((columnKey === "date" || columnKey === "endDate") && cellValue) {
             return formatDate(cellValue);
         }
-        // Render note column with a fallback message if there's no note
-        if (columnKey === "notes") {
-            return cellValue || "No note available";
+
+        // Handle fields that should default to "N/A" if empty
+        if (columnKey === "caseOrigin" || columnKey === "companyName" || columnKey === "contactNumber" || columnKey === "emailAddress") {
+            return cellValue || "N/A";
         }
-        // Render actions column with edit and delete buttons
+
+        // Handle actions column with buttons for editing and deleting
         if (columnKey === "actions") {
             return (
                 <div className="relative flex items-center gap-2">
-                    <Tooltip content="Update">
+                    <Tooltip>
                         <span
                             className="text-lg text-default-400 cursor-pointer active:opacity-50"
                             onClick={() => handleEditClick(complaint)}
@@ -314,7 +327,7 @@ export default function ComplaintTable() {
                             <Edit className="h-4 w-4" />
                         </span>
                     </Tooltip>
-                    <Tooltip color="danger" content="Delete">
+                    <Tooltip>
                         <span
                             className="text-lg text-danger cursor-pointer active:opacity-50"
                             onClick={() => handleDeleteClick(complaint)}
@@ -326,10 +339,8 @@ export default function ComplaintTable() {
             );
         }
 
-        // For all other columns, return the raw cell value
         return cellValue;
     }, []);
-
 
     const onNextPage = React.useCallback(() => {
         if (page < pages) {
@@ -379,7 +390,7 @@ export default function ComplaintTable() {
                             onClear={() => setFilterValue("")}
                         />
                     </div>
-<div className="flex flex-col sm:flex-row sm:justify-end gap-3 w-full">
+                    <div className="flex flex-col sm:flex-row sm:justify-end gap-3 w-full">
                         <Dropdown>
                             <DropdownTrigger className="w-full sm:w-auto">
                                 <Button
@@ -400,11 +411,11 @@ export default function ComplaintTable() {
                                     const newKeys = new Set<string>(Array.from(keys as Iterable<string>));
                                     setVisibleColumns(newKeys);
                                 }}
-                                className="min-w-[180px] sm:min-w-[220px] max-h-96 overflow-auto rounded-lg shadow-lg p-2 bg-white border border-gray-300"
+                                className="min-w-[180px] sm:min-w-[220px] max-h-96 overflow-auto rounded-lg shadow-lg p-2 bg-white border border-gray-300 hide-scrollbar"
                             >
                                 {columns.map((column) => (
-                                    <DropdownItem 
-                                        key={column.uid} 
+                                    <DropdownItem
+                                        key={column.uid}
                                         className="capitalize px-4 py-2 rounded-md text-gray-800 hover:bg-gray-200 transition-all"
                                     >
                                         {column.name}
@@ -485,58 +496,67 @@ export default function ComplaintTable() {
 
     return (
         <div className="container mx-auto py-10 px-4 sm:px-6 lg:px-8 pt-15 max-w-screen-xl">
-           <div className="rounded-xl border bg-card text-card-foreground shadow">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-12">
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-                    <h1 className="text-3xl font-bold mb-4 mt-4 text-center">Complaint Record</h1>
-                    <Table
-                        isHeaderSticky
-                        aria-label="Leads table with custom cells, pagination and sorting"
-                        bottomContent={bottomContent}
-                        bottomContentPlacement="outside"
-                        classNames={{ wrapper: "max-h-[382px] overflow-y-auto" }}
-                        topContent={topContent}
-                        topContentPlacement="outside"
-                        onSelectionChange={setSelectedKeys}
-                        onSortChange={setSortDescriptor}
-                    >
-                    <TableHeader columns={headerColumns}>
-                      {(column) => (
-                        <TableColumn
-                          key={column.uid}
-                          align={column.uid === "actions" ? "center" : "start"}
-                          allowsSorting={column.sortable}
-                        >
-                          {column.name}
-                        </TableColumn>
-                      )}
-                    </TableHeader>
-                    <TableBody emptyContent={"Create Complaint and add data"} items={sortedItems}>
-                      {(item) => (
-                        <TableRow key={item._id}>
-                          {(columnKey) => (
-                            <TableCell style={{ fontSize: "12px", padding: "8px" }}>
-                              {renderCell(item, columnKey)}
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
+            <div className="rounded-xl border bg-card text-card-foreground shadow">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-12">
+                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                            <h1 className="text-3xl font-bold mb-4 mt-4 text-center">Complaint Record</h1>
+                            <h1 className="text-1xl mb-4 mt-4 text-center">Create complaint reported by the client / customer</h1>
+                            <Table
+                                isHeaderSticky
+                                aria-label="Leads table with custom cells, pagination and sorting"
+                                bottomContent={bottomContent}
+                                bottomContentPlacement="outside"
+                                classNames={{ wrapper: "max-h-[382px] overflow-y-auto" }}
+                                topContent={topContent}
+                                topContentPlacement="outside"
+                                onSelectionChange={setSelectedKeys}
+                                onSortChange={setSortDescriptor}
+                            >
+                                <TableHeader columns={headerColumns}>
+                                    {(column) => (
+                                        <TableColumn
+                                            key={column.uid}
+                                            align={column.uid === "actions" ? "center" : "start"}
+                                            allowsSorting={column.sortable}
+                                        >
+                                            {column.name}
+                                        </TableColumn>
+                                    )}
+                                </TableHeader>
+                                <TableBody emptyContent={"Create Complaint and add data"} items={sortedItems}>
+                                    {(item) => (
+                                        <TableRow key={item._id}>
+                                            {(columnKey) => (
+                                                <TableCell style={{ fontSize: "12px", padding: "8px" }}>
+                                                    {renderCell(item, columnKey)}
+                                                </TableCell>
+                                            )}
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    </div>
                 </div>
-              </div>
             </div>
-            </div> 
 
-            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4">
+            <Dialog open={isEditOpen} onOpenChange={(open) => {
+                if (!open) {
+                    setIsEditOpen(false);
+                }
+            }}>                
+                <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4"
+                onInteractOutside={(e) => {
+                    e.preventDefault();
+                }}
+                >
                     <DialogHeader>
                         <DialogTitle>Update Complaint</DialogTitle>
                     </DialogHeader>
                     <Form {...form}>
                         <form onSubmit={form.handleSubmit(onEdit)} className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <FormField
                                     control={form.control}
                                     name="companyName"
@@ -612,32 +632,29 @@ export default function ComplaintTable() {
                                     control={form.control}
                                     name="date"
                                     render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Date</FormLabel>
-                                            <Popover>
-                                                <PopoverTrigger asChild>
-                                                    <FormControl>
-                                                        <Button
-                                                            variant={"outline"}
-                                                            className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                                                        >
-                                                            {field.value ? format(field.value, "dd-MM-yyyy") : <span>Pick a date</span>}
-                                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                                        </Button>
-                                                    </FormControl>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="w-auto p-0" align="start">
-                                                    <Calendar
-                                                        mode="single"
-                                                        selected={field.value}
-                                                        onSelect={field.onChange}
-                                                        disabled={(date) => date > new Date()}
-                                                        initialFocus
-                                                    />
-                                                </PopoverContent>
-                                            </Popover>
-                                            <FormMessage />
-                                        </FormItem>
+                                        <div className="form-group">
+                                            <label htmlFor="date" className="text-sm font-medium text-gray-700">
+                                                Date
+                                            </label>
+                                            <input
+                                                type="date"
+                                                name="date"
+                                                id="date"
+                                                value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
+                                                onChange={(e) => field.onChange(new Date(e.target.value))}
+                                                className="w-full p-3 border border-gray-400 rounded-md text-black custom-input cursor-pointer"
+                                                required
+                                            />
+                                            <style>
+                                                {`
+                                            .custom-input:focus {
+                                                border-color: black !important;
+                                                box-shadow: none !important;
+                                                outline: none !important;
+                                            }
+                                            `}
+                                            </style>
+                                        </div>
                                     )}
                                 />
                             </div>
@@ -650,11 +667,11 @@ export default function ComplaintTable() {
                                         <FormItem>
                                             <FormLabel>Case Status</FormLabel>
                                             <FormControl>
-                                                <select {...field} 
-                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
+                                                <select {...field}
+                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
                                                 >
                                                     <option value="Pending">Pending</option>
-                                                    <option value="In Progress">In Progress</option>
+                                                    <option value="InProgress">In Progress</option>
                                                     <option value="Resolved">Resolved</option>
                                                 </select>
                                             </FormControl>
@@ -669,8 +686,8 @@ export default function ComplaintTable() {
                                         <FormItem>
                                             <FormLabel>Priority</FormLabel>
                                             <FormControl>
-                                                <select {...field} 
-                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
+                                                <select {...field}
+                                                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
                                                 >
                                                     <option value="High">High</option>
                                                     <option value="Medium">Medium</option>
@@ -692,7 +709,7 @@ export default function ComplaintTable() {
                                             <textarea
                                                 placeholder="Enter client / customer problem briefly..."
                                                 {...field}
-                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black resize-none"
+                                                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black resize-none"
                                                 rows={3}
                                             />
                                         </FormControl>
@@ -712,6 +729,34 @@ export default function ComplaintTable() {
                             </Button>
                         </form>
                     </Form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 
+        sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]">
+                    <DialogHeader>
+                        <DialogTitle className="text-lg xs:text-base">Confirm Deletion</DialogTitle>
+                        <DialogDescription className="text-sm xs:text-xs">
+                            Are you sure you want to delete this invoice? This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex justify-end gap-4 mt-4">
+                        <Button
+                            variant="outline"
+                            onClick={() => setIsDeleteDialogOpen(false)}
+                            className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={handleDeleteConfirm}
+                            className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs bg-gray-800"
+                        >
+                            Delete
+                        </Button>
+                    </div>
                 </DialogContent>
             </Dialog>
 

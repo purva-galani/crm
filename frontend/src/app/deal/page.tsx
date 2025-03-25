@@ -8,6 +8,8 @@ import {
 import { AppSidebar } from "@/components/app-sidebar"
 import { Separator } from "@/components/ui/separator"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
+import { Button } from "@/components/ui/button" // Import Button component
+import { ModeToggle } from "@/components/ModeToggle"
 import SearchBar from '@/components/globalSearch';
 import Notification from '@/components/notification';
 import { Calendar1 } from "lucide-react"
@@ -56,7 +58,7 @@ export default function CertificatePage() {
                         <CardHeader>
                             <CardTitle className="text-3xl font-bold text-center">Create Deal</CardTitle>
                             <CardDescription className="text-center">
-                                Create a new deal by your company
+                                Create a new deal for your company
                             </CardDescription>
                         </CardHeader>
                         <CardContent>

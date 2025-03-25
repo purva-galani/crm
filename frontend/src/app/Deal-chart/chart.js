@@ -5,16 +5,11 @@ import { Chart } from 'chart.js/auto';
 export default function CardChart() {
   const [selectedChartType, setSelectedChartType] = useState("line");
   const [chartData, setChartData] = useState({});
-  const [windowSize, setWindowSize] = useState(() => ({
-    width: window.innerWidth,
-    height: window.innerHeight,
-  }));
-
   const chartRef = useRef(null);
   const chartInstance = useRef(null);
+
   const statuses = ["Proposal", "New", "Discussion", "Demo", "Decided"];
 
-  // Fetch Data
   useEffect(() => {
     const fetchAllData = async () => {
       try {
@@ -39,7 +34,6 @@ export default function CardChart() {
     fetchAllData();
   }, []);
 
-  // Chart Initialization
   useEffect(() => {
     if (!chartData || Object.keys(chartData).length === 0) return;
 
@@ -68,18 +62,27 @@ export default function CardChart() {
         responsive: true,
         plugins: {
           legend: {
-            labels: { color: "white" },
+            labels: { color: "black" },
             align: "end",
             position: "bottom",
           },
+          title: {
+            display: false,
+            text: "Sales Charts",
+            color: "black",
+          },
+        },
+        interaction: {
+          mode: "index",
+          intersect: false,
         },
         scales: {
           x: {
-            ticks: { color: "white" },
-            grid: { display: false },
+            ticks: { color: "black" },
+            grid: { display: false, color: "rgba(33, 37, 41, 0.3)" },
           },
           y: {
-            ticks: { color: "white" },
+            ticks: { color: "black" },
             grid: { color: "rgba(250, 250, 250, 0.15)" },
           },
         },
@@ -91,34 +94,21 @@ export default function CardChart() {
         chartInstance.current.destroy();
       }
     };
-  }, [chartData, selectedChartType, windowSize]); // ✅ Re-render when window resizes
-
-  // Handle Window Resize
-  useEffect(() => {
-    const handleResize = () => {
-      setWindowSize({ width: window.innerWidth, height: window.innerHeight });
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  }, [chartData, selectedChartType]);
 
   return (
-    <div className="relative flex flex-col w-full mb-6 shadow-lg rounded bg-blueGray-700">
+    <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-blueGray-700">
       <div className="rounded-t mb-0 px-4 py-3 bg-transparent">
         <div className="flex flex-wrap items-center justify-between">
           <div className="relative w-full max-w-full flex-grow flex-1">
             <h6 className="uppercase text-blueGray-100 mb-1 text-xs font-semibold">Overview</h6>
-            <h2 className="text-white text-blueGray-100 font-semibold">Total Deal Value</h2>
+            <h2 className="text-black text-blueGray-100 font-semibold">Total Deal Value</h2>
           </div>
 
           <div className="flex gap-4">
             <select
               value={selectedChartType}
-              onChange={(e) => {
-                e.preventDefault();
-                setSelectedChartType(e.target.value);
-              }}
+              onChange={(e) => setSelectedChartType(e.target.value)}
               className="w-32 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="line">Line Chart</option>
@@ -129,8 +119,8 @@ export default function CardChart() {
       </div>
 
       <div className="p-4 flex-auto">
-        <div className="relative w-full" style={{ height: windowSize.width < 768 ? "300px" : "400px" }}>
-          <canvas ref={chartRef}></canvas>
+        <div className="relative" style={{ height: "500px", width: "100%" }}>
+          <canvas ref={chartRef} style={{ height: "100%", width: "100%" }}></canvas>
         </div>
       </div>
     </div>

@@ -12,12 +12,12 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 
 const accountSchema = z.object({
-  bankName: z.string().min(2, { message: "Bank name is required." }),
-  IFSCCode: z.string().min(2, { message: "Bank IFSC code is required." }),
-  accountHolderName: z.string().min(2, { message: "Bank account holder name is required." }),
-  accountNumber: z.string().min(2, { message: "Bank account number is required." }),
+  bankName: z.string().nonempty({ message: "Bank name is required." }),
+  IFSCCode: z.string().nonempty({ message: "Bank IFSC code is required." }),
+  accountHolderName: z.string().nonempty({ message: "Bank account holder name is required." }),
+  accountNumber: z.string().nonempty({ message: "Bank account number is required." }),
   accountType: z.enum(["Current", "Savings", "Other"], { message: "Account type is required." }),
-  UpiId: z.string().min(2, { message: "UpiId is required." }),
+  UpiId: z.string().optional(),
 });
 
 export default function AccountForm() {
@@ -134,7 +134,7 @@ export default function AccountForm() {
                 <FormControl>
                   <select
                     {...field}
-                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
+                    className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-black cursor-pointer"
                     >
                     <option value="Savings">Savings</option>
                     <option value="Current">Current</option>

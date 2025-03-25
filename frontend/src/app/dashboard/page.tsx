@@ -182,8 +182,8 @@ interface Task {
   relatedTo: string;
   name: string;
   assigned: string;
-  taskDate: string;
-  dueDate: string;
+  date: string;
+  endDate: string;
   status: "Pending" | "Resolved" | "In Progress";
   priority: "High" | "Medium" | "Low";
   isActive: boolean;
@@ -257,14 +257,14 @@ const columnsReminder = [
 const columnsTask = [
   { name: "Subject", uid: "subject", sortable: true },
   { name: "Name", uid: "name", sortable: true },
-  { name: "Task Date", uid: "taskDate", sortable: true },
-  { name: "Due Date", uid: "dueDate", sortable: true },
+  { name: "Task Date", uid: "date", sortable: true },
+  { name: "Due Date", uid: "endDate", sortable: true },
 ];
 
 const columnsSchedule = [
   { name: "Subject", uid: "subject", sortable: true },
   { name: "Location", uid: "location", sortable: true },
-  { name: "Member", uid: "customer", sortable: true },
+  { name: "Member", uid: "assignedUser", sortable: true },
   { name: "Date", uid: "date", sortable: true },
 ];
 
@@ -411,8 +411,9 @@ export default function Page() {
       filteredLeads = filteredLeads.filter((lead) => {
         const searchableFields = {
           companyName: lead.companyName,
+          customerName: lead.customerName,
+          emailAddress: lead.emailAddress,
           productName: lead.productName,
-          amount: lead.amount,
           status: lead.status
         };
 
@@ -439,8 +440,9 @@ export default function Page() {
       filteredInvoices = filteredInvoices.filter((invoice) => {
         const searchableFields = {
           companyName: invoice.companyName,
+          customerName: invoice.customerName,
+          emailAddress: invoice.emailAddress,
           productName: invoice.productName,
-          amount: invoice.amount,
           status: invoice.status
         };
 
@@ -466,8 +468,9 @@ export default function Page() {
       filteredDeals = filteredDeals.filter((deal) => {
         const searchableFields = {
           companyName: deal.companyName,
+          customerName: deal.customerName,
+          emailAddress: deal.emailAddress,
           productName: deal.productName,
-          amount: deal.amount,
           status: deal.status
         };
 
@@ -493,10 +496,15 @@ export default function Page() {
       filteredTasks = filteredTasks.filter((task) => {
         const searchableFields = {
           subject: task.subject,
+          relatedTo: task.relatedTo,
           name: task.name,
-          taskDate: task.taskDate,
-          dueDate: task.dueDate,
-          };
+          assigned: task.assigned,
+          date: task.date,
+          endDate: task.endDate,
+          status: task.status,
+          priority: task.priority,
+          isActive: task.isActive,
+        };
 
         return Object.values(searchableFields).some(value =>
           String(value || '').toLowerCase().includes(filterValueTask.toLowerCase())
@@ -521,9 +529,10 @@ export default function Page() {
       filteredReminder = filteredReminder.filter((reminder) => {
         const searchableFields = {
           companyName: reminder.companyName,
+          customerName: reminder.customerName,
+          emailAddress: reminder.emailAddress,
           productName: reminder.productName,
-          paidAmount: reminder.paidAmount,
-          remainingAmount: reminder.remainingAmount
+          status: reminder.status
         };
 
         return Object.values(searchableFields).some(value =>
@@ -549,8 +558,9 @@ export default function Page() {
         const searchableFields = {
           Subject: schedule.subject,
           customer: schedule.customer,
+          assignedUser: schedule.assignedUser,
           location: schedule.location,
-          date: schedule.date
+          status: schedule.status
         };
 
         return Object.values(searchableFields).some(value =>
@@ -885,7 +895,7 @@ export default function Page() {
     }
   }, [page]);
 
-//Invoice
+//Invoice  Page
 const onNextPageInvoice = React.useCallback(() => {
   if (pageInvoice < pagesInvoice) {
     setPageInvoice(pageInvoice + 1);
@@ -898,7 +908,7 @@ const onPreviousPageInvoice = React.useCallback(() => {
   }
 }, [pageInvoice]);
 
-//Deal
+//Deal Page
 const onNextPageDeal = React.useCallback(() => {
 if (pageDeal < pagesDeal) {
   setPageDeal(pageDeal + 1);
@@ -911,7 +921,7 @@ if (pageDeal > 1) {
 }
 }, [pageDeal]);
 
-//Taskk
+//Taskk Page
 const onNextPageTask = React.useCallback(() => {
 if (pageTask < pagesTask) {
   setPageTask(pageTask + 1);
@@ -924,7 +934,7 @@ if (pageTask > 1) {
 }
 }, [pageTask]);
 
-//Reminder
+//Reminder Page
 const onNextPageReminder = React.useCallback(() => {
 if (pageReminder < pagesReminder) {
   setPageReminder(pageReminder + 1);
@@ -937,7 +947,7 @@ if (pageReminder > 1) {
 }
 }, [pageReminder]);
 
-//Schedule
+//Schedule Page
 const onNextPageSchedule = React.useCallback(() => {
 if (pageSchedule < pagesSchedule) {
   setPageSchedule(pageSchedule + 1);
@@ -968,7 +978,7 @@ if (pageSchedule > 1) {
     }));
   }, [categorizedInvoices]);
 
-  //Deal chart
+  //Deal
   const dynamicChartDataDeal = useMemo(() => {
     return Object.entries(categorizedDeals).map(([status, deals]) => ({
       browser: status,
@@ -1891,13 +1901,14 @@ if (pageSchedule > 1) {
             </Tooltip>
           </div>
         );
-        case "taskDate":
-        case "dueDate": {
+        case "date":
+        case "endDate": {
           if (!cellValue) return "N/A"; 
 
           const date = new Date(cellValue);
           if (isNaN(date.getTime())) return "Invalid Date"; 
 
+          // Format date as dd-mm-yyyy
           const day = String(date.getDate()).padStart(2, "0");
           const month = String(date.getMonth() + 1).padStart(2, "0");
           const year = date.getFullYear();
@@ -2029,6 +2040,7 @@ if (pageSchedule > 1) {
         <h1 className="text-amber-500 font-bold mb-8 mt-4 text-xl text-center">S P R I E R S</h1>
         <Grid container rowSpacing={1} columnSpacing={{ xs: 1, sm: 2, md: 3 }} className="w-full max-w-[360px] md:max-w-full mx-auto">
 
+          {/* Chart Sections */}
           {/* Lead Analytics Chart */}
           <Grid item xs={12} md={6} lg={4} className="pb-4">
             <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
