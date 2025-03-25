@@ -264,7 +264,7 @@ const columnsTask = [
 const columnsSchedule = [
   { name: "Subject", uid: "subject", sortable: true },
   { name: "Location", uid: "location", sortable: true },
-  { name: "Member", uid: "assignedUser", sortable: true },
+  { name: "Member", uid: "customer", sortable: true },
   { name: "Date", uid: "date", sortable: true },
 ];
 
@@ -411,9 +411,8 @@ export default function Page() {
       filteredLeads = filteredLeads.filter((lead) => {
         const searchableFields = {
           companyName: lead.companyName,
-          customerName: lead.customerName,
-          emailAddress: lead.emailAddress,
           productName: lead.productName,
+          amount: lead.amount,
           status: lead.status
         };
 
@@ -440,9 +439,8 @@ export default function Page() {
       filteredInvoices = filteredInvoices.filter((invoice) => {
         const searchableFields = {
           companyName: invoice.companyName,
-          customerName: invoice.customerName,
-          emailAddress: invoice.emailAddress,
           productName: invoice.productName,
+          amount: invoice.amount,
           status: invoice.status
         };
 
@@ -468,9 +466,8 @@ export default function Page() {
       filteredDeals = filteredDeals.filter((deal) => {
         const searchableFields = {
           companyName: deal.companyName,
-          customerName: deal.customerName,
-          emailAddress: deal.emailAddress,
           productName: deal.productName,
+          amount: deal.amount,
           status: deal.status
         };
 
@@ -496,15 +493,10 @@ export default function Page() {
       filteredTasks = filteredTasks.filter((task) => {
         const searchableFields = {
           subject: task.subject,
-          relatedTo: task.relatedTo,
           name: task.name,
-          assigned: task.assigned,
           taskDate: task.taskDate,
           dueDate: task.dueDate,
-          status: task.status,
-          priority: task.priority,
-          isActive: task.isActive,
-        };
+          };
 
         return Object.values(searchableFields).some(value =>
           String(value || '').toLowerCase().includes(filterValueTask.toLowerCase())
@@ -529,10 +521,9 @@ export default function Page() {
       filteredReminder = filteredReminder.filter((reminder) => {
         const searchableFields = {
           companyName: reminder.companyName,
-          customerName: reminder.customerName,
-          emailAddress: reminder.emailAddress,
           productName: reminder.productName,
-          status: reminder.status
+          paidAmount: reminder.paidAmount,
+          remainingAmount: reminder.remainingAmount
         };
 
         return Object.values(searchableFields).some(value =>
@@ -558,9 +549,8 @@ export default function Page() {
         const searchableFields = {
           Subject: schedule.subject,
           customer: schedule.customer,
-          assignedUser: schedule.assignedUser,
           location: schedule.location,
-          status: schedule.status
+          date: schedule.date
         };
 
         return Object.values(searchableFields).some(value =>
