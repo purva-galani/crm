@@ -324,20 +324,7 @@ const EventModal = ({ event, onSave, onClose, onDelete, calendars }: { event: Ev
   const [date, setDate] = useState<string>(event ? new Date(event.date).toISOString().split('T')[0] : '');
   const [calendarId, setCalendarId] = useState<number>(event ? event.calendarId : calendars[0].id);
   const modalRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
-        onClose();
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [onClose]);
-
+  
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const newEvent: Event = {

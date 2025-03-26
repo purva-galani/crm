@@ -765,8 +765,16 @@ export default function TaskTable() {
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={isDeleteConfirmationOpen} onOpenChange={setIsDeleteConfirmationOpen}>
-                <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6">
+            <Dialog open={isDeleteConfirmationOpen} onOpenChange={(open) => {
+                    if (!open) {
+                        setIsDeleteConfirmationOpen(false);
+                    }
+                }}>
+                <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6"
+                    onInteractOutside={(e) => {
+                        e.preventDefault();
+                    }}
+                >
                     <DialogHeader>
                         <DialogTitle>Confirm Deletion</DialogTitle>
                         <DialogDescription>

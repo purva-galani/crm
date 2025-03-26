@@ -1913,7 +1913,7 @@ if (pageSchedule > 1) {
           const month = String(date.getMonth() + 1).padStart(2, "0");
           const year = date.getFullYear();
 
-          return `${day}-${month}-${year}`;
+          return `${day}/${month}/${year}`;
         }
 
       default:
@@ -1998,7 +1998,7 @@ if (pageSchedule > 1) {
           const month = String(date.getMonth() + 1).padStart(2, "0"); 
           const year = date.getFullYear();
         
-          return `${day}-${month}-${year}`;
+          return `${day}/${month}/${year}`;
         }
     }
   }, []);
@@ -2039,7 +2039,6 @@ if (pageSchedule > 1) {
         <h1 className="text-amber-500 font-bold mb-8 mt-4 text-xl text-center">S P R I E R S</h1>
         <Grid container rowSpacing={1} columnSpacing={{ xs: 1, sm: 2, md: 3 }} className="w-full max-w-[360px] md:max-w-full mx-auto">
 
-          {/* Chart Sections */}
           {/* Lead Analytics Chart */}
           <Grid item xs={12} md={6} lg={4} className="pb-4">
             <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
@@ -2047,15 +2046,27 @@ if (pageSchedule > 1) {
                 <div className="flex justify-between items-center mb-4">
                   <h2 className="text-lg font-semibold text-gray-800">Lead Analytics</h2>
                   <FormControl className="min-w-[120px]" size="small">
-                    <Select
-                      value={selectedChart}
-                      onChange={(e) => setSelectedChart(e.target.value)}
-                      className="text-sm"
-                    >
-                      <MenuItem value="Pie Chart">Pie Chart</MenuItem>
-                      <MenuItem value="Radial Chart">Radial Chart</MenuItem>
-                      <MenuItem value="Bar Chart">Bar Chart</MenuItem>
-                    </Select>
+                  <Select
+                    value={selectedChart}
+                    onChange={(e) => setSelectedChart(e.target.value)}
+                    className="text-sm"
+                    sx={{
+                      "& .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Set border color to black
+                      },
+                      "&:hover .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Ensure hover color stays black
+                      },
+                      "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Ensure focus color stays black
+                      },
+                    }}
+                  >
+                    <MenuItem value="Pie Chart">Pie Chart</MenuItem>
+                    <MenuItem value="Radial Chart">Radial Chart</MenuItem>
+                    <MenuItem value="Bar Chart">Bar Chart</MenuItem>
+                  </Select>
+
                   </FormControl>
                 </div>
                 <div className="flex-1 min-h-[300px]">{renderChartLead()}</div>
@@ -2074,7 +2085,18 @@ if (pageSchedule > 1) {
                       value={selectedChartInvoice}
                       onChange={(e) => setSelectedChartInvoice(e.target.value)}
                       className="text-sm"
-                    >
+                    sx={{
+                      "& .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Set border color to black
+                      },
+                      "&:hover .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Ensure hover color stays black
+                      },
+                      "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Ensure focus color stays black
+                      },
+                    }}
+                  >
                       <MenuItem value="Pie Chart">Pie Chart</MenuItem>
                       <MenuItem value="Radial Chart">Radial Chart</MenuItem>
                       <MenuItem value="Bar Chart">Bar Chart</MenuItem>
@@ -2097,7 +2119,18 @@ if (pageSchedule > 1) {
                       value={selectedChartDeal}
                       onChange={(e) => setSelectedChartDeal(e.target.value)}
                       className="text-sm"
-                    >
+                    sx={{
+                      "& .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Set border color to black
+                      },
+                      "&:hover .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Ensure hover color stays black
+                      },
+                      "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "black !important", // Ensure focus color stays black
+                      },
+                    }}
+                  >
                       <MenuItem value="Pie Chart">Pie Chart</MenuItem>
                       <MenuItem value="Radial Chart">Radial Chart</MenuItem>
                       <MenuItem value="Bar Chart">Bar Chart</MenuItem>

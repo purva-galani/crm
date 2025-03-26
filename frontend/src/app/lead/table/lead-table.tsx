@@ -183,15 +183,15 @@ export default function LeadTable() {
         address: "",
         gstNumber: "",
         productName: "",
-        amount: 0, // Initialize as a number
-        discount: 0, // Initialize as a number
-        gstRate: 0, // Initialize as a number
+        amount: 0, 
+        discount: 0, 
+        gstRate: 0, 
         status: "",
         date: "",
-        totalWithGst: 0, // Initialize as a number
-        totalWithoutGst: 0, // Initialize as a number
-        paidAmount: 0, // Initialize as a number
-        remainingAmount: 0, // Initialize as a number
+        totalWithGst: 0, 
+        totalWithoutGst: 0, 
+        paidAmount: 0, 
+        remainingAmount: 0, 
     });
 
     const [newContact, setNewContact] = useState<Contact>({
@@ -1365,18 +1365,29 @@ export default function LeadTable() {
                                     control={invoiceform.control}
                                     name="date"
                                     render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Invoice Date</FormLabel>
-                                            <FormControl>
-                                                <Input
-                                                    type="date"
-                                                    {...field}
-                                                    value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
-                                                    onChange={(e) => field.onChange(new Date(e.target.value))}
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
+                                        <div className="form-group">
+                                            <label htmlFor="date" className="text-sm font-medium text-gray-700">
+                                            Invoice Date
+                                            </label>
+                                            <input
+                                                type="date"
+                                                name="endDate"
+                                                id="endDate"
+                                                value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
+                                                onChange={(e) => field.onChange(new Date(e.target.value))}
+                                                className="w-full p-3 border border-gray-400 rounded-md text-black custom-input cursor-pointer"
+                                                required
+                                            />
+                                            <style>
+                                                {`
+                                            .custom-input:focus {
+                                                border-color: black !important;
+                                                box-shadow: none !important;
+                                                outline: none !important;
+                                            }
+                                            `}
+                                            </style>
+                                        </div>
                                     )}
                                 />
                             </div>
@@ -1662,9 +1673,17 @@ export default function LeadTable() {
                         </DialogContent>
                     </Dialog>
 
-            <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-                <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 
-              sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]">
+           
+            <Dialog open={isDeleteDialogOpen} onOpenChange={(open) => {
+                    if (!open) {
+                        setIsDeleteDialogOpen(false);
+                    }
+                }}>
+                <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]"
+                    onInteractOutside={(e) => {
+                        e.preventDefault();
+                    }}
+                >
                     <DialogHeader>
                         <DialogTitle className="text-lg xs:text-base">Confirm Deletion</DialogTitle>
                         <DialogDescription className="text-sm xs:text-xs">

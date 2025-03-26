@@ -584,7 +584,7 @@ export function NavUser() {
                     <FormItem>
                       <FormLabel>GST Number</FormLabel>
                       <FormControl>
-                        <Input className="w-full p-2 border rounded-md cursor-not-allowed bg-gray-100" {...field} />
+                        <Input className="w-full p-2 border rounded-md" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
