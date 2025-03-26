@@ -161,7 +161,7 @@ const NewProfile: React.FC = () => {
                 <img
                   src={logoPreview || 'https://via.placeholder.com/80'}
                   className="w-20 h-20 rounded-full border border-gray-300 mx-auto"
-                  alt="Logo Preview"
+                  alt=""
                 />
               </label>
               <input
@@ -268,7 +268,7 @@ const NewProfile: React.FC = () => {
                 <FormItem>
                   <FormLabel>Document Type</FormLabel>
                   <FormControl>
-                    <select {...field} className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select {...field} className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black">
                       <option value="">Select Document Type</option>
                       <option value="UdhyamAadhar Number">UdhyamAadhar Number</option>
                       <option value="State Certificate">State Certificate</option>
@@ -331,7 +331,7 @@ const NewProfile: React.FC = () => {
                 <FormItem>
                   <FormLabel>Employee Size</FormLabel>
                   <FormControl>
-                    <select {...field} className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select {...field} className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black">
                       <option value="">Select Employee Size</option>
                       <option value="1-10">1-10</option>
                       <option value="11-50">11-50</option>
@@ -351,7 +351,7 @@ const NewProfile: React.FC = () => {
                 <FormItem>
                   <FormLabel>Business Registration</FormLabel>
                   <FormControl>
-                    <select {...field} className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select {...field} className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black">
                       <option value="">Select Business Registration</option>
                       <option value="Sole proprietorship">Sole proprietorship</option>
                       <option value="One person Company">One person Company</option>
