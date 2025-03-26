@@ -1,15 +1,27 @@
 'use client';
-import React, { useState, useEffect, useRef } from "react";
-import { Chart } from 'chart.js/auto'; 
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Chart } from 'chart.js/auto';
 
 export default function CardChart() {
   const [selectedChartType, setSelectedChartType] = useState("line");
   const [chartData, setChartData] = useState({});
   const chartRef = useRef(null);
   const chartInstance = useRef(null);
+  const containerRef = useRef(null);
+  const [chartHeight, setChartHeight] = useState(500);
 
   const statuses = ["Proposal", "New", "Discussion", "Demo", "Decided"];
-
+  useEffect(() => {
+    const updateHeight = () => {
+      setChartHeight(window.innerWidth < 768 ? 300 : 500);
+    };
+    
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    return () => window.removeEventListener('resize', updateHeight);
+  }, []);
+  
+  // Fetch data
   useEffect(() => {
     const fetchAllData = async () => {
       try {
@@ -34,8 +46,9 @@ export default function CardChart() {
     fetchAllData();
   }, []);
 
-  useEffect(() => {
-    if (!chartData || Object.keys(chartData).length === 0) return;
+  // Initialize and update chart
+  const initChart = useCallback(() => {
+    if (!chartData || Object.keys(chartData).length === 0 || !chartRef.current) return;
 
     const ctx = chartRef.current.getContext("2d");
 
@@ -88,13 +101,38 @@ export default function CardChart() {
         },
       },
     });
+  }, [chartData, selectedChartType, statuses]);
 
-    return () => {
+  // Handle resize events
+  useEffect(() => {
+    const handleResize = () => {
       if (chartInstance.current) {
-        chartInstance.current.destroy();
+        chartInstance.current.resize();
       }
     };
-  }, [chartData, selectedChartType]);
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Initialize chart when data is ready
+  useEffect(() => {
+    initChart();
+  }, [initChart]);
+
+  // Use ResizeObserver to detect container size changes
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (chartInstance.current) {
+        chartInstance.current.resize();
+      }
+    });
+
+    resizeObserver.observe(containerRef.current);
+    return () => resizeObserver.disconnect();
+  }, []);
 
   return (
     <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-blueGray-700">
@@ -109,7 +147,7 @@ export default function CardChart() {
             <select
               value={selectedChartType}
               onChange={(e) => setSelectedChartType(e.target.value)}
-              className="w-32 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-32 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black"
             >
               <option value="line">Line Chart</option>
               <option value="bar">Bar Chart</option>
@@ -118,7 +156,7 @@ export default function CardChart() {
         </div>
       </div>
 
-      <div className="p-4 flex-auto">
+      <div className="p-4 flex-auto" ref={containerRef}>
         <div className="relative" style={{ height: "500px", width: "100%" }}>
           <canvas ref={chartRef} style={{ height: "100%", width: "100%" }}></canvas>
         </div>

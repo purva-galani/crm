@@ -1,5 +1,8 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button"
+import { toast } from "@/hooks/use-toast"
 
 type File = {
   id: string;
@@ -19,9 +22,10 @@ const GoogleDriveClone = () => {
   const [filter, setFilter] = useState<'all' | 'file' | 'photo'>('all');
   const modalRef = useRef<HTMLDivElement>(null);
   const modalBackdropRef = useRef<HTMLDivElement>(null); 
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const getFileImage = (fileName: string) => {
-    const extension = fileName.split(".").pop()?.toLowerCase(); // Extract file extension
+    const extension = fileName.split(".").pop()?.toLowerCase();
   
     switch (extension) {
       case "pdf":
@@ -111,23 +115,43 @@ const GoogleDriveClone = () => {
     }
   };
 
-  const handleDelete = (fileId: string) => {
-    fetch(`http://localhost:8000/api/v1/file-folder/files/${fileId}`, {
-      method: 'DELETE',
-    })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          console.log('File deleted successfully');
-          setFiles(prevFiles => prevFiles.filter(file => file.id !== fileId));
-          setSelectedFile(null); // Close the modal after deletion
-        } else {
-          console.log('Failed to delete file');
-        }
-      })
-      .catch(error => {
-        console.error('Error deleting file:', error);
+  const handleDeleteClick = (file: { id: string; name: string }) => {
+    setSelectedFile(file);
+    setIsDeleteDialogOpen(true);
+  };
+
+  // Function to confirm deletion
+  const handleDeleteConfirm = async () => {
+    if (!selectedFile?.id) return;
+
+    try {
+      const response = await fetch(`http://localhost:8000/api/v1/file-folder/files/${selectedFile.id}`, {
+        method: "DELETE",
       });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to delete file");
+      }
+
+      toast({
+        title: "File Deleted Successfully",
+        description: `The file "${selectedFile.name}" has been successfully deleted.`,
+      });
+
+      // Update UI after deletion
+      setFiles(prevFiles => prevFiles.filter(file => file.id !== selectedFile.id));
+      setSelectedFile(null);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to delete file",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleteDialogOpen(false);
+      setSelectedFile(null);
+    }
   };
 
   const handleFileClick = (item: File) => {
@@ -156,7 +180,7 @@ const GoogleDriveClone = () => {
   };
 
   return (
-<div className="google-drive-clone flex flex-col md:flex-row h-[90vh] bg-gray-100 border border-gray-300 shadow-[0_4px_10px_rgba(0,0,0,0.4)] p-4">
+<div className="google-drive-clone flex flex-col md:flex-row h-[90vh] bg-gray-100 border border-gray-300 shadow-[0_4px_10px_rgba(0,0,0,0.4)] p-4 w-full max-w-[1280px] mx-auto overflow-hidden">
 {/* Sidebar */}
       <div className="sidebar w-full md:w-64 p-4 bg-white border-r border-gray-200">
         <input
@@ -259,7 +283,7 @@ const GoogleDriveClone = () => {
                   <img
                     src={getFileImage(item.name)}
                     alt={item.name}
-                    className="w-20 h-20 object-contain mb-2" // Adjust size as needed
+                    className="w-20 h-20 object-contain mb-2" 
                   />
                   <p className="text-gray-900 text-center max-w-full overflow-hidden text-ellipsis mt-2">
                     {item.name}
@@ -274,15 +298,8 @@ const GoogleDriveClone = () => {
 
       {/* Modal */}
       {selectedFile && (
-        <div
-          className="modal fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4"
-          ref={modalBackdropRef}
-          onClick={handleClickOutside}
-        >
-          <div
-            className="modal-content bg-white p-6 rounded-lg w-full sm:w-3/4 max-w-md shadow-lg"
-            ref={modalRef}
-          >
+        <div className="modal fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4">
+          <div className="modal-content bg-white p-6 rounded-lg w-full sm:w-3/4 max-w-md shadow-lg">
             {/* File Preview */}
             <div className="mb-4">
               {selectedFile.fileType === "image" ? (
@@ -290,7 +307,7 @@ const GoogleDriveClone = () => {
                   src={`http://localhost:8000/uploads/${selectedFile.fileUrl}`}
                   alt={selectedFile.name}
                   className="w-full max-h-[80vh] object-contain rounded-md"
-                  />
+                />
               ) : selectedFile.fileType === "video" ? (
                 <video
                   src={`http://localhost:8000/uploads/${selectedFile.fileUrl}`}
@@ -304,27 +321,34 @@ const GoogleDriveClone = () => {
                   <img
                     src={getFileImage(selectedFile?.name)}
                     alt={selectedFile?.name}
-                    className="w-20 h-20 object-contain mb-2" // Adjust size as needed
+                    className="w-20 h-20 object-contain mb-2"
                   />
                   <h3 className="truncate">{selectedFile?.name}</h3>
                 </div>
               )}
             </div>
 
-            {/* Buttons Section */}
-            <div className="flex justify-between">
+            {/* Buttons Section - All in One Line */}
+            <div className="flex justify-between space-x-2 mt-4">
               <button
                 onClick={() => handleDownload(selectedFile)}
-                className="flex-1 bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition duration-200 mr-2"
+                className="flex-1 bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition duration-200"
               >
                 Download
               </button>
 
               <button
-                onClick={() => handleDelete(selectedFile.id)}
+                onClick={() => handleDeleteClick(selectedFile)}
                 className="flex-1 bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition duration-200"
               >
                 Delete
+              </button>
+
+              <button
+                onClick={() => setSelectedFile(null)}
+                className="flex-1 bg-gray-500 text-white py-2 px-4 rounded-md hover:bg-gray-600 transition duration-200"
+              >
+                Close
               </button>
             </div>
 
@@ -333,6 +357,44 @@ const GoogleDriveClone = () => {
           </div>
         </div>
       )}
+
+
+      <Dialog open={isDeleteDialogOpen} onOpenChange={(open) => {
+        if (!open) {
+          setIsDeleteDialogOpen(false);
+        }
+      }}>
+        <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 
+        sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]"
+          onInteractOutside={(e) => {
+            e.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="text-lg xs:text-base">Confirm Deletion</DialogTitle>
+            <DialogDescription className="text-sm xs:text-xs">
+              Are you sure you want to delete this invoice? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-4 mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteDialogOpen(false)}
+              className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteConfirm}
+              className="px-4 py-2 text-sm xs:px-3 xs:py-1 xs:text-xs bg-red-600"
+            >
+              Delete
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 };

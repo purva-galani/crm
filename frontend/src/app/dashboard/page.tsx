@@ -2010,6 +2010,7 @@ if (pageSchedule > 1) {
         <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 border-b">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
+            <ModeToggle />
             <Separator orientation="vertical" className="mr-2 h-4" />
             <Breadcrumb>
               <BreadcrumbList>
@@ -2052,13 +2053,13 @@ if (pageSchedule > 1) {
                     className="text-sm"
                     sx={{
                       "& .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Set border color to black
+                        borderColor: "black !important", 
                       },
                       "&:hover .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Ensure hover color stays black
+                        borderColor: "black !important", 
                       },
                       "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Ensure focus color stays black
+                        borderColor: "black !important", 
                       },
                     }}
                   >
@@ -2087,13 +2088,13 @@ if (pageSchedule > 1) {
                       className="text-sm"
                     sx={{
                       "& .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Set border color to black
+                        borderColor: "black !important", 
                       },
                       "&:hover .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Ensure hover color stays black
+                        borderColor: "black !important",
                       },
                       "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Ensure focus color stays black
+                        borderColor: "black !important",
                       },
                     }}
                   >
@@ -2119,18 +2120,18 @@ if (pageSchedule > 1) {
                       value={selectedChartDeal}
                       onChange={(e) => setSelectedChartDeal(e.target.value)}
                       className="text-sm"
-                    sx={{
-                      "& .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Set border color to black
-                      },
-                      "&:hover .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Ensure hover color stays black
-                      },
-                      "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                        borderColor: "black !important", // Ensure focus color stays black
-                      },
-                    }}
-                  >
+                      sx={{
+                        "& .MuiOutlinedInput-notchedOutline": {
+                          borderColor: "black !important", 
+                        },
+                        "&:hover .MuiOutlinedInput-notchedOutline": {
+                          borderColor: "black !important", 
+                        },
+                        "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                          borderColor: "black !important", 
+                        },
+                      }}
+                    >
                       <MenuItem value="Pie Chart">Pie Chart</MenuItem>
                       <MenuItem value="Radial Chart">Radial Chart</MenuItem>
                       <MenuItem value="Bar Chart">Bar Chart</MenuItem>
@@ -2141,7 +2142,6 @@ if (pageSchedule > 1) {
               </div>
             </Item>
           </Grid>
-
 
           {/* Lead Record Section */}
           <Grid item xs={12} md={6} lg={6} className="w-full max-w-[360px] md:max-w-full pb-4">

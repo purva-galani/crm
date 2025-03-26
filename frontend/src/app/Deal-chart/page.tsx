@@ -66,5 +66,6 @@ export default function CertificatePage() {
                 </div>
             </SidebarInset>
         </SidebarProvider>
+        
     )
 }
