@@ -115,6 +115,7 @@ interface Lead {
   endDate: string;
   notes: string;
   isActive: string;
+  createdAt: string; 
 }
 
 interface Invoice {
@@ -136,6 +137,7 @@ interface Invoice {
   totalWithGst: number;
   paidAmount: number;
   remainingAmount: number;
+  createdAt: string; 
 }
 
 interface Reminder {
@@ -157,6 +159,7 @@ interface Reminder {
   totalWithGst: number;
   paidAmount: number;
   remainingAmount: number;
+  createdAt: string;
 }
 
 interface Deal {
@@ -174,6 +177,7 @@ interface Deal {
   endDate: string;
   notes: string;
   isActive: string;
+  createdAt: string;
 }
 
 interface Task {
@@ -182,11 +186,12 @@ interface Task {
   relatedTo: string;
   name: string;
   assigned: string;
-  taskDate: string;
-  dueDate: string;
+  date: string;
+  endDate: string;
   status: "Pending" | "Resolved" | "In Progress";
   priority: "High" | "Medium" | "Low";
   isActive: boolean;
+  createdAt: string; 
 }
 
 interface Schedule {
@@ -200,6 +205,7 @@ interface Schedule {
   date: string;
   recurrence: "one-time" | "Daily" | "Weekly" | "Monthly" | "Yearly";
   description: string;
+  createdAt: string; 
 }
 
 interface CategorizedLeads {
@@ -257,8 +263,8 @@ const columnsReminder = [
 const columnsTask = [
   { name: "Subject", uid: "subject", sortable: true },
   { name: "Name", uid: "name", sortable: true },
-  { name: "Task Date", uid: "taskDate", sortable: true },
-  { name: "Due Date", uid: "dueDate", sortable: true },
+  { name: "Task Date", uid: "date", sortable: true },
+  { name: "Due Date", uid: "endDate", sortable: true },
 ];
 
 const columnsSchedule = [
@@ -271,7 +277,7 @@ const columnsSchedule = [
 const INITIAL_VISIBLE_COLUMNS = ["companyName", "productName", "amount", "status"];
 const INITIAL_VISIBLE_COLUMNS_INVOICE = ["companyName", "productName", "amount", "status"];
 const INITIAL_VISIBLE_COLUMNS_DEAL = ["companyName", "productName", "amount", "status"];
-const INITIAL_VISIBLE_COLUMNS_TASK = ["subject", "name", "taskDate", "dueDate"];
+const INITIAL_VISIBLE_COLUMNS_TASK = ["subject", "name", "date", "endDate"];
 const INITIAL_VISIBLE_COLUMNS_REMINDER = ["companyName", "productName", "paidAmount", "remainingAmount"];
 const INITIAL_VISIBLE_COLUMNS_SCHEDULE = ["subject", "location", "customer", "date"];
 
@@ -375,32 +381,32 @@ export default function Page() {
   const [visibleColumnsSchedule, setVisibleColumnsSchedule] = useState(new Set(INITIAL_VISIBLE_COLUMNS_SCHEDULE));
 
   const [sortDescriptor, setSortDescriptor] = useState({
-    column: "companyName",
-    direction: "ascending",
+    column: "createdAt",
+    direction: "descending",
   });
 
   const [sortDescriptorInvoice, setSortDescriptorInvoice] = useState ({
-    column: "companyName",
-    direction: "ascending",
+    column: "createdAt",
+    direction: "descending",
   })
 
   const [sortDescriptorDeal, setSortDescriptorDeal] = useState({
-    column: "companyName",
-    direction: "ascending",
+    column: "createdAt",
+    direction: "descending",
   });
 
   const [sortDescriptorTask, setSortDescriptorTask] = useState({
-    column: "subject",
-    direction: "ascending",
+    column: "createdAt",
+    direction: "descending",
   });
 
   const [sortDescriptorReminder, setSortDescriptorReminder] = useState({
-    column: "companyName",
-    direction: "ascending",
+    column: "createdAt",
+    direction: "descending",
   })
 
   const [sortDescriptorSchedule, setSortDescriptorSchedule] = useState({
-    column: "status",
+    column: "createdAt",
     direction: "ascending",
   })
   
@@ -495,8 +501,8 @@ export default function Page() {
         const searchableFields = {
           subject: task.subject,
           name: task.name,
-          taskDate: task.taskDate,
-          dueDate: task.dueDate
+          date: task.date,
+          endDate: task.endDate
         };
 
         return Object.values(searchableFields).some(value =>
@@ -518,7 +524,7 @@ export default function Page() {
     let filteredReminder = [...reminder];
 
 
-    if (hasSearchFilter) {
+    if (hasSearchFilterReminder) {
       filteredReminder = filteredReminder.filter((reminder) => {
         const searchableFields = {
           companyName: reminder.companyName,
@@ -546,7 +552,7 @@ export default function Page() {
   const filteredItemsSchedule = React.useMemo(() => {
     let filteredSchedule = [...schedule];
 
-    if (hasSearchFilter) {
+    if (hasSearchFilterSchedule) {
       filteredSchedule = filteredSchedule.filter((schedule) => {
         const searchableFields = {
           subject: schedule.subject,
@@ -695,8 +701,12 @@ export default function Page() {
           return;
         }
 
-        setLeads(result.data);
-        const categorized = result.data.reduce((acc: CategorizedLeads, lead: Lead) => {
+        const sortedLeads = [...result.data].sort((a, b) => 
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+
+        setLeads(sortedLeads);
+        const categorized = sortedLeads.reduce((acc: CategorizedLeads, lead: Lead) => {
           if (!acc[lead.status]) {
             acc[lead.status] = [];
           }
@@ -726,9 +736,12 @@ export default function Page() {
           return;
         }
 
-        setInvoices(result.data);
+        const sortedInvoices = [...result.data].sort((a, b) => 
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
 
-        const categorized = result.data.reduce((acc: Record<string, Invoice[]>, invoice: Invoice) => {
+        setInvoices(sortedInvoices);
+        const categorized = sortedInvoices.reduce((acc: Record<string, Invoice[]>, invoice: Invoice) => {
           if (!invoice.status) return acc; 
           if (!acc[invoice.status]) {
             acc[invoice.status] = [];
@@ -761,9 +774,13 @@ export default function Page() {
           return;
         }
 
-        setDeals(result.data);
+        const sortedDeals = [...result.data].sort((a, b) => 
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
 
-        const categorized = result.data.reduce((acc: CategorizedDeals, deal: Deal) => {
+        setDeals(sortedDeals);
+
+        const categorized = sortedDeals.reduce((acc: CategorizedDeals, deal: Deal) => {
           if (!acc[deal.status]) {
             acc[deal.status] = [];
           }
@@ -794,9 +811,13 @@ export default function Page() {
           return;
         }
 
-        setTasks(result.data);
+        const sortedTasks = [...result.data].sort((a, b) => 
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
 
-        const categorized = result.data.reduce((acc: CategorizedTasks, task: Task) => {
+        setTasks(sortedTasks);
+
+        const categorized = sortedTasks.reduce((acc: CategorizedTasks, task: Task) => {
           if (!acc[task.status]) {
             acc[task.status] = [];
           }
@@ -825,9 +846,13 @@ export default function Page() {
           return;
         }
 
-        setReminder(result.data);
+        const sortedReminders = [...result.data].sort((a, b) => 
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
 
-        const categorized = result.data.reduce((acc: CategorizedReminder, reminder: Reminder) => {
+        setReminder(sortedReminders);
+
+        const categorized = sortedReminders.reduce((acc: CategorizedReminder, reminder: Reminder) => {
           if (!acc[reminder.status]) {
             acc[reminder.status] = [];
           }
@@ -856,9 +881,13 @@ export default function Page() {
           return;
         }
 
-        setSchedule(result.data);
+        const sortedSchedules = [...result.data].sort((a, b) => 
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
 
-        const categorized = result.data.reduce((acc: CategorizedScheduled, schedule: Schedule) => {
+        setSchedule(sortedSchedules);
+
+        const categorized = sortedSchedules.reduce((acc: CategorizedScheduled, schedule: Schedule) => {
           if (!acc[schedule.status]) {
             acc[schedule.status] = [];
           }
@@ -1892,8 +1921,8 @@ if (pageSchedule > 1) {
             </Tooltip>
           </div>
         );
-        case "taskDate":
-        case "dueDate": {
+        case "date":
+        case "endDate": {
           if (!cellValue) return "N/A"; 
 
           const date = new Date(cellValue);
@@ -2030,20 +2059,20 @@ if (pageSchedule > 1) {
                 fullWidth 
                 sx={{
                   '& .MuiInputLabel-root': {
-                    color: 'gray', // Default gray text color
+                    color: 'gray', 
                   },
                   '& .MuiInputLabel-root.Mui-focused': {
-                    color: 'black', // Text turns black on focus
+                    color: 'black', 
                   },
                   '& .MuiOutlinedInput-root': {
                     '& fieldset': {
-                      borderColor: 'gray', // Default gray border
+                      borderColor: 'gray', 
                     },
                     '&:hover fieldset': {
-                      borderColor: 'black', // Border turns black on hover
+                      borderColor: 'black', 
                     },
                     '&.Mui-focused fieldset': {
-                      borderColor: 'black', // Border turns black on focus
+                      borderColor: 'black', 
                     },
                   },
                 }}
@@ -2070,20 +2099,20 @@ if (pageSchedule > 1) {
                 fullWidth 
                 sx={{
                   '& .MuiInputLabel-root': {
-                    color: 'gray', // Default gray text color
+                    color: 'gray', 
                   },
                   '& .MuiInputLabel-root.Mui-focused': {
-                    color: 'black', // Text turns black on focus
+                    color: 'black', 
                   },
                   '& .MuiOutlinedInput-root': {
                     '& fieldset': {
-                      borderColor: 'gray', // Default gray border
+                      borderColor: 'gray', 
                     },
                     '&:hover fieldset': {
-                      borderColor: 'black', // Border turns black on hover
+                      borderColor: 'black', 
                     },
                     '&.Mui-focused fieldset': {
-                      borderColor: 'black', // Border turns black on focus
+                      borderColor: 'black', 
                     },
                   },
                 }}
@@ -2110,20 +2139,20 @@ if (pageSchedule > 1) {
                 fullWidth 
                 sx={{
                   '& .MuiInputLabel-root': {
-                    color: 'gray', // Default gray text color
+                    color: 'gray', 
                   },
                   '& .MuiInputLabel-root.Mui-focused': {
-                    color: 'black', // Text turns black on focus
+                    color: 'black', 
                   },
                   '& .MuiOutlinedInput-root': {
                     '& fieldset': {
-                      borderColor: 'gray', // Default gray border
+                      borderColor: 'gray', 
                     },
                     '&:hover fieldset': {
-                      borderColor: 'black', // Border turns black on hover
+                      borderColor: 'black', 
                     },
                     '&.Mui-focused fieldset': {
-                      borderColor: 'black', // Border turns black on focus
+                      borderColor: 'black', 
                     },
                   },
                 }}
@@ -2345,7 +2374,7 @@ if (pageSchedule > 1) {
                         </TableColumn>
                       )}
                     </TableHeader>
-                    <TableBody emptyContent={"No reminder available"} items={itemsReminder}>
+                    <TableBody emptyContent={"No reminder available"} items={sortedReminder}>
                       {(item) => (
                         <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
                         {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCellReminder(item, columnKey)}</TableCell>)}

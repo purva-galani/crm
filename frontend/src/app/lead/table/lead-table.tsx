@@ -34,6 +34,7 @@ interface Lead {
     endDate: string;
     notes: string;
     isActive: string;
+    createdAt: string; 
 }
 
 interface Contact {
@@ -227,7 +228,12 @@ export default function LeadTable() {
             if (!Array.isArray(leadsData)) {
                 leadsData = [];
             }
-            const leadsWithKeys = leadsData.map((lead: Lead) => ({
+
+            const sortedLeads = [...leadsData].sort((a, b) => 
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+
+            const leadsWithKeys = sortedLeads.map((lead: Lead) => ({
                 ...lead,
                 key: lead._id || generateUniqueId()
             }));
@@ -254,15 +260,14 @@ export default function LeadTable() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [sortDescriptor, setSortDescriptor] = useState({
-        column: "companyName",
-        direction: "ascending",
+        column: "createdAt",
+        direction: "descending",
     });
     const [page, setPage] = useState(1);
     const router = useRouter();
     const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
     const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null);
 
-    // Form setup
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {

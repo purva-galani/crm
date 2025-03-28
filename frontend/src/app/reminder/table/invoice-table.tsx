@@ -36,6 +36,7 @@ interface Invoice {
     totalWithGst: number;
     paidAmount: number;
     remainingAmount: number;
+    createdAt: string; 
 }
 
 export const invoiceSchema = z.object({
@@ -52,11 +53,11 @@ export const invoiceSchema = z.object({
     status: z.enum(["Unpaid", "Paid", "Pending"]).default("Unpaid"),
     date: z.string().refine((val) => !isNaN(Date.parse(val)), {
         message: "Invalid date",
-    }).transform((val) => new Date(val)),  // ✅ Convert string to Date
+    }).transform((val) => new Date(val)),  
 
     endDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
         message: "Invalid date",
-    }).transform((val) => new Date(val)),  // ✅ Convert string to Date
+    }).transform((val) => new Date(val)),  
     totalWithoutGst: z.coerce.number().min(0).default(0),
     totalWithGst: z.coerce.number().min(0).default(0),
     paidAmount: z.coerce.number().min(0).default(0),
@@ -68,10 +69,10 @@ const generateUniqueId = () => {
 };
 
 const formatDate = (date: any) => {
-    if (!date) return "N/A"; // Handle undefined/null values gracefully
+    if (!date) return "N/A";
     const parsedDate = new Date(date);
-    if (isNaN(parsedDate.getTime())) return "Invalid Date"; // Handle invalid dates
-    return parsedDate.toLocaleDateString("en-GB"); // Format: DD/MM/YYYY
+    if (isNaN(parsedDate.getTime())) return "Invalid Date"; 
+    return parsedDate.toLocaleDateString("en-GB"); 
 };
 
 const columns = [
@@ -96,7 +97,6 @@ const columns = [
     { name: "Paid Amount", uid: "paidAmount", sortable: true },
     { name: "Remaining Amount", uid: "remainingAmount", sortable: true },
     { name: "Status", uid: "status", sortable: true },
-    // { name: "Action", uid: "actions", sortable: true }
 ];
 
 const INITIAL_VISIBLE_COLUMNS = ["companyName", "customerName", "contactNumber", "emailAddress", "address", "gstNumber", "productName", "amount", "discount", "gstRate", "status", "date", "endDate", "totalWithoutGst", "totalWithGst", "paidAmount", "remainingAmount"];
@@ -118,22 +118,45 @@ export default function InvoiceTable() {
             const response = await axios.get(
                 "http://localhost:8000/api/v1/invoice/getUnpaidInvoices"
             );
-            const invoicesData = Array.isArray(response.data) ? response.data : response.data.data || [];
-            setInvoices(invoicesData);
-            setError(null);
-        } catch (error) {
-            console.error("Error fetching invoices:", error);
-            setError(error instanceof Error ? error.message : "Failed to fetch invoices");
-            setInvoices([]);
-        } finally {
-            setIsLoading(false);
+            let invoicesData;
+                if (typeof response.data === 'object' && 'data' in response.data) {
+                    invoicesData = response.data.data;
+                } else if (Array.isArray(response.data)) {
+                    invoicesData = response.data;
+                } else {
+                    console.error('Unexpected response format:', response.data);
+                    throw new Error('Invalid response format');
+                }
+        
+                if (!Array.isArray(invoicesData)) {
+                    invoicesData = [];
+                }
+        
+                const sortedInvoices = [...invoicesData].sort((a, b) => 
+                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                );
+        
+                const invoicesWithKeys = sortedInvoices.map((invoice: Invoice) => ({
+                    ...invoice,
+                    key: invoice._id || generateUniqueId()
+                }));
+        
+                setInvoices(invoicesWithKeys);
+                setError(null);
+            } catch (error) {
+                console.error("Error fetching invoices:", error);
+                if (axios.isAxiosError(error)) {
+                    setError(`Failed to fetch invoices: ${error.response?.data?.message || error.message}`);
+                } else {
+                    setError("Failed to fetch invoice.");
+                }
+                setInvoices([]);
         }
     };
 
     useEffect(() => {
         fetchInvoices();
     }, []);
-
 
     const [isAddNewOpen, setIsAddNewOpen] = useState(false);
     const [filterValue, setFilterValue] = useState("");
@@ -143,8 +166,8 @@ export default function InvoiceTable() {
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [currentPage, setCurrentPage] = useState(1);
     const [sortDescriptor, setSortDescriptor] = useState({
-        column: "companyName",
-        direction: "ascending",
+        column: "createdAt",
+        direction: "descending",
     });
     const [page, setPage] = useState(1);
 

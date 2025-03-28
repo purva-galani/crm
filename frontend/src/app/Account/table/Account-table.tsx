@@ -22,6 +22,7 @@ interface Account {
     accountType: string;
     IFSCCode: string;
     UpiId: string;
+    createdAt: string; 
 }
 
 const generateUniqueId = () => {
@@ -30,9 +31,8 @@ const generateUniqueId = () => {
 
 const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    return date.toISOString().split("T")[0]; // Returns "YYYY-MM-DD"
+    return date.toISOString().split("T")[0]; 
 };
-
 
 const columns = [
     { name: "Bank Name", uid: "bankName", sortable: true, width: "120px" },
@@ -42,7 +42,6 @@ const columns = [
     { name: "Account Type", uid: "accountType", sortable: true, width: "120px" },
     { name: "UPI ID", uid: "UpiId", sortable: true, width: "100px" },
     { name: "Action", uid: "actions", sortable: true, width: "100px" },
-
 ];
 const INITIAL_VISIBLE_COLUMNS = ["accountHolderName", "accountNumber", "bankName", "accountType", "IFSCCode", "UpiId", "actions"];
 
@@ -67,41 +66,32 @@ export default function AccountTable() {
             const response = await axios.get(
                 `http://localhost:8000/api/v1/account/getAllAccounts`
             );
-
-            // Log the response structure
-            console.log('Full API Response:', {
-                status: response.status,
-                data: response.data,
-                type: typeof response.data,
-                hasData: 'data' in response.data
-            });
-
-            // Handle the response based on its structure
+    
             let accountsData;
             if (typeof response.data === 'object' && 'data' in response.data) {
-                // Response format: { data: [...leads] }
                 accountsData = response.data.data;
             } else if (Array.isArray(response.data)) {
-                // Response format: [...leads]
                 accountsData = response.data;
             } else {
                 console.error('Unexpected response format:', response.data);
                 throw new Error('Invalid response format');
             }
-
-            // Ensure leadsData is an array
+    
             if (!Array.isArray(accountsData)) {
                 accountsData = [];
             }
-
-            // Map the data with safe key generation
-            const accountsWithKeys = accountsData.map((account: Account) => ({
+    
+            const sortedAccounts = [...accountsData].sort((a, b) => 
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+    
+            const accountsWithKeys = sortedAccounts.map((account: Account) => ({
                 ...account,
                 key: account._id || generateUniqueId()
             }));
-
+    
             setLeads(accountsWithKeys);
-            setError(null); // Clear any previous errors
+            setError(null);
         } catch (error) {
             console.error("Error fetching accounts:", error);
             if (axios.isAxiosError(error)) {
@@ -109,10 +99,9 @@ export default function AccountTable() {
             } else {
                 setError("Failed to fetch account.");
             }
-            setLeads([]); // Set empty array on error
+            setLeads([]);
         }
     };
-
 
     useEffect(() => {
         fetchAccounts();
@@ -124,7 +113,7 @@ export default function AccountTable() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [sortDescriptor, setSortDescriptor] = useState({
-        column: "companyName",
+        column: "createdAt",
         direction: "ascending",
     });
     const [page, setPage] = useState(1);
@@ -146,9 +135,7 @@ export default function AccountTable() {
             }
         });
     };
-
-
-    // Form setup
+    
     const form = useForm<z.infer<typeof accountSchema>>({
         resolver: zodResolver(accountSchema),
         defaultValues: {
@@ -208,15 +195,14 @@ export default function AccountTable() {
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
+        return [...items];
     }, [sortDescriptor, items]);
 
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
 
-    // Function to handle edit button click
     const handleEditClick = (account: Account) => {
         setSelectedAccount(account);
-        // Pre-fill the form with lead data
         form.reset({
             _id: account._id,
             accountHolderName: account.accountHolderName,
@@ -229,8 +215,6 @@ export default function AccountTable() {
         setIsEditOpen(true);
     };
 
-
-    // Function to handle delete button click
     const handleDeleteClick = (account: Account) => {
         setSelectedAccount(account);
         setIsDeleteDialogOpen(true);
@@ -311,15 +295,12 @@ export default function AccountTable() {
     const renderCell = React.useCallback((account: Account, columnKey: string) => {
         const cellValue = account[columnKey as keyof Account];
 
-        // Format dates if the column is "date" or "endDate"
         if ((columnKey === "date" || columnKey === "endDate") && cellValue) {
             return formatDate(cellValue);
         }
-        // Render note column with a fallback message if there's no note
         if (columnKey === "UpiId") {
             return cellValue || "N/A";
         }
-        // Render actions column with edit and delete buttons
         if (columnKey === "actions") {
             return (
                 <div className="relative flex items-center gap-2">
@@ -343,10 +324,8 @@ export default function AccountTable() {
             );
         }
 
-        // For all other columns, return the raw cell value
         return cellValue;
     }, []);
-
 
     const onNextPage = React.useCallback(() => {
         if (page < pages) {

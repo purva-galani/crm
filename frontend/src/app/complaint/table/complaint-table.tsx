@@ -29,6 +29,7 @@ interface Complaint {
     caseStatus: string;
     priority: string;
     caseOrigin: string;
+    createdAt: string; 
 }
 
 const generateUniqueId = () => {
@@ -37,10 +38,10 @@ const generateUniqueId = () => {
 
 const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');  // Ensure two digits for day
-    const month = String(date.getMonth() + 1).padStart(2, '0');  // Get month and ensure two digits
-    const year = date.getFullYear();  // Get the full year
-    return `${day}/${month}/${year}`;  // Returns "dd-mm-yyyy"
+    const day = String(date.getDate()).padStart(2, '0');  
+    const month = String(date.getMonth() + 1).padStart(2, '0');  
+    const year = date.getFullYear();  
+    return `${day}/${month}/${year}`;  
 };
 
 const columns = [
@@ -88,11 +89,39 @@ export default function ComplaintTable() {
             const response = await axios.get(
                 "http://localhost:8000/api/v1/complaint/getAllComplaints"
             );
-            setComplaints(response.data.complaints || []);
+            let complaintsData;
+            if (typeof response.data === 'object' && 'data' in response.data) {
+                complaintsData = response.data.data;
+            } else if (Array.isArray(response.data)) {
+                complaintsData = response.data;
+            } else {
+                console.error('Unexpected response format:', response.data);
+                throw new Error('Invalid response format');
+            }
+    
+            if (!Array.isArray(complaintsData)) {
+                complaintsData = [];
+            }
+    
+            const sortedComplaints = [...complaintsData].sort((a, b) => 
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+    
+            const complaintsWithKeys = sortedComplaints.map((complaint: Complaint) => ({
+                ...complaint,
+                key: complaint._id || generateUniqueId()
+            }));
+    
+            setComplaints(complaintsWithKeys);
+            setError(null);
         } catch (error) {
             console.error("Error fetching complaints:", error);
-            setError("Failed to fetch complaints.");
-
+            if (axios.isAxiosError(error)) {
+                setError(`Failed to fetch complaints: ${error.response?.data?.message || error.message}`);
+            } else {
+                setError("Failed to fetch complaint.");
+            }
+            setComplaints([]);
         }
     };
 
@@ -107,17 +136,15 @@ export default function ComplaintTable() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [sortDescriptor, setSortDescriptor] = useState({
-        column: "companyName",
-        direction: "ascending",
+        column: "createdAt",
+        direction: "descending",
     });
     const [page, setPage] = useState(1);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
     const handleSortChange = (column: string) => {
         setSortDescriptor((prevState) => {
-            // Check if the column being clicked is the current sorted column
             if (prevState.column === column) {
-                // Toggle direction if the same column is clicked again
                 return {
                     column,
                     direction: prevState.direction === "ascending" ? "descending" : "ascending",
@@ -132,8 +159,6 @@ export default function ComplaintTable() {
         });
     };
 
-
-    // Form setup
     const form = useForm<z.infer<typeof complaintSchema>>({
         resolver: zodResolver(complaintSchema),
         defaultValues: {
@@ -178,8 +203,6 @@ export default function ComplaintTable() {
                 );
             });
         }
-
-
 
         return filteredComplaints;
     }, [complaints, filterValue, statusFilter]);

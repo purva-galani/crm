@@ -36,6 +36,7 @@ interface Invoice {
     totalWithGst: number;
     paidAmount: number;
     remainingAmount: number;
+    createdAt: string; 
 }
 
 export const invoiceSchema = z.object({
@@ -66,10 +67,10 @@ const generateUniqueId = () => {
 
 const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');  // Ensure two digits for day
-    const month = String(date.getMonth() + 1).padStart(2, '0');  // Get month and ensure two digits
-    const year = date.getFullYear();  // Get the full year
-    return `${day}/${month}/${year}`;  // Returns "dd-mm-yyyy"
+    const day = String(date.getDate()).padStart(2, '0');  
+    const month = String(date.getMonth() + 1).padStart(2, '0');  
+    const year = date.getFullYear();  
+    return `${day}/${month}/${year}`;  
 };
 
 const columns = [
@@ -102,8 +103,6 @@ const INITIAL_VISIBLE_COLUMNS = ["companyName", "customerName", "contactNumber",
 
 const formSchema = invoiceSchema;
 
-
-
 export default function InvoiceTable() {
     const [invoices, setInvoices] = useState<Invoice[]>([]);
     const [error, setError] = useState<string | null>(null);
@@ -116,24 +115,49 @@ export default function InvoiceTable() {
     const fetchInvoices = async () => {
         setIsLoading(true);
         try {
-            const response = await axios.get("http://localhost:8000/api/v1/invoice/getAllInvoices");
-            const invoicesData = Array.isArray(response.data) ? response.data : response.data.data || [];
-            setInvoices(invoicesData);
+            const response = await axios.get(
+                "http://localhost:8000/api/v1/invoice/getAllInvoices"
+            );
+            
+            let invoicesData;
+            if (typeof response.data === 'object' && 'data' in response.data) {
+                invoicesData = response.data.data;
+            } else if (Array.isArray(response.data)) {
+                invoicesData = response.data;
+            } else {
+                console.error('Unexpected response format:', response.data);
+                throw new Error('Invalid response format');
+            }
+    
+            if (!Array.isArray(invoicesData)) {
+                invoicesData = [];
+            }
+    
+            const sortedInvoices = [...invoicesData].sort((a, b) => 
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+    
+            const invoicesWithKeys = sortedInvoices.map((invoice: Invoice) => ({
+                ...invoice,
+                key: invoice._id || generateUniqueId()
+            }));
+    
+            setInvoices(invoicesWithKeys);
             setError(null);
         } catch (error) {
             console.error("Error fetching invoices:", error);
-            setError(error instanceof Error ? error.message : "Failed to fetch invoices");
+            if (axios.isAxiosError(error)) {
+                setError(`Failed to fetch invoices: ${error.response?.data?.message || error.message}`);
+            } else {
+                setError("Failed to fetch invoice.");
+            }
             setInvoices([]);
-        } finally {
-            setIsLoading(false);
         }
     };
-
 
     useEffect(() => {
         fetchInvoices();
     }, []);
-
 
     const [isAddNewOpen, setIsAddNewOpen] = useState(false);
     const [filterValue, setFilterValue] = useState("");
@@ -143,14 +167,10 @@ export default function InvoiceTable() {
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [currentPage, setCurrentPage] = useState(1);
     const [sortDescriptor, setSortDescriptor] = useState({
-        column: "companyName",
-        direction: "ascending",
+        column: "createdAt",
+        direction: "descending",
     });
     const [page, setPage] = useState(1);
-
-
-
-
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -243,10 +263,8 @@ export default function InvoiceTable() {
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [selectedLead, setSelectedLead] = useState<Invoice | null>(null);
 
-    // Function to handle edit button click
     const handleEditClick = (invoice: Invoice) => {
         setSelectedInvoice(invoice);
-        // Pre-fill the form with invoice data
         form.reset({
             companyName: invoice.companyName,
             customerName: invoice.customerName,
@@ -268,7 +286,6 @@ export default function InvoiceTable() {
         setIsEditDialogOpen(true);
     };
 
-    // Function to handle delete button click
     const handleDeleteClick = (invoice: Invoice) => {
         setSelectedInvoice(invoice);
         setIsDeleteDialogOpen(true);
@@ -306,7 +323,6 @@ export default function InvoiceTable() {
     };
 
     const [isSubmitting, setIsSubmitting] = useState(false)
-
 
     async function onEdit(values: z.infer<typeof formSchema>) {
         if (!selectedInvoice?._id) return;
