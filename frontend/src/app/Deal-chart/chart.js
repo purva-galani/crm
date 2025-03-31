@@ -1,27 +1,17 @@
 'use client';
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Chart } from 'chart.js/auto';
+import React, { useState, useEffect, useRef } from "react";
+import { Chart } from 'chart.js/auto'; 
+import { FiTrendingUp, FiBarChart2 } from 'react-icons/fi';
+import { Tooltip } from "react-tooltip";
 
 export default function CardChart() {
   const [selectedChartType, setSelectedChartType] = useState("line");
   const [chartData, setChartData] = useState({});
   const chartRef = useRef(null);
   const chartInstance = useRef(null);
-  const containerRef = useRef(null);
-  const [chartHeight, setChartHeight] = useState(500);
 
   const statuses = ["Proposal", "New", "Discussion", "Demo", "Decided"];
-  useEffect(() => {
-    const updateHeight = () => {
-      setChartHeight(window.innerWidth < 768 ? 300 : 500);
-    };
-    
-    updateHeight();
-    window.addEventListener('resize', updateHeight);
-    return () => window.removeEventListener('resize', updateHeight);
-  }, []);
-  
-  // Fetch data
+
   useEffect(() => {
     const fetchAllData = async () => {
       try {
@@ -46,9 +36,8 @@ export default function CardChart() {
     fetchAllData();
   }, []);
 
-  // Initialize and update chart
-  const initChart = useCallback(() => {
-    if (!chartData || Object.keys(chartData).length === 0 || !chartRef.current) return;
+  useEffect(() => {
+    if (!chartData || Object.keys(chartData).length === 0) return;
 
     const ctx = chartRef.current.getContext("2d");
 
@@ -91,48 +80,35 @@ export default function CardChart() {
         },
         scales: {
           x: {
+            title: {
+              display: true,
+              text: "Deal Status",
+              color: "black",
+              font: { size: 14 },
+            },
             ticks: { color: "black" },
-            grid: { display: false, color: "rgba(33, 37, 41, 0.3)" },
+            grid: { display: true, color: "rgba(200, 200, 200, 0.3)" }, 
           },
           y: {
+            title: {
+              display: true,
+              text: "Total Deal Value (₹)",
+              color: "black",
+              font: { size: 14 },
+            },
             ticks: { color: "black" },
-            grid: { color: "rgba(250, 250, 250, 0.15)" },
+            grid: { display: true, color: "rgba(200, 200, 200, 0.3)" }, // Y-axis grid
           },
         },
       },
     });
-  }, [chartData, selectedChartType, statuses]);
 
-  // Handle resize events
-  useEffect(() => {
-    const handleResize = () => {
+    return () => {
       if (chartInstance.current) {
-        chartInstance.current.resize();
+        chartInstance.current.destroy();
       }
     };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Initialize chart when data is ready
-  useEffect(() => {
-    initChart();
-  }, [initChart]);
-
-  // Use ResizeObserver to detect container size changes
-  useEffect(() => {
-    if (!containerRef.current) return;
-
-    const resizeObserver = new ResizeObserver(() => {
-      if (chartInstance.current) {
-        chartInstance.current.resize();
-      }
-    });
-
-    resizeObserver.observe(containerRef.current);
-    return () => resizeObserver.disconnect();
-  }, []);
+  }, [chartData, selectedChartType]);
 
   return (
     <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-blueGray-700">
@@ -143,20 +119,29 @@ export default function CardChart() {
             <h2 className="text-black text-blueGray-100 font-semibold">Total Deal Value</h2>
           </div>
 
-          <div className="flex gap-4">
-            <select
-              value={selectedChartType}
-              onChange={(e) => setSelectedChartType(e.target.value)}
-              className="w-32 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+          <div className="flex gap-2 bg-gray-200 p-1 rounded-md">
+            <button 
+              onClick={() => setSelectedChartType("line")} 
+              data-tooltip-id="line-chart-tooltip"
+              className={`p-2 rounded-md transition-colors ${selectedChartType === "line" ? 'bg-white shadow-sm' : 'hover:bg-gray-300'}`}
             >
-              <option value="line">Line Chart</option>
-              <option value="bar">Bar Chart</option>
-            </select>
+              <FiTrendingUp className="text-gray-700" />
+            </button>
+            <Tooltip id="line-chart-tooltip" place="top" content="Line Chart" />
+
+            <button 
+              onClick={() => setSelectedChartType("bar")} 
+              data-tooltip-id="bar-chart-tooltip"
+              className={`p-2 rounded-md transition-colors ${selectedChartType === "bar" ? 'bg-white shadow-sm' : 'hover:bg-gray-300'}`}
+            >
+              <FiBarChart2 className="text-gray-700" />
+            </button>
+            <Tooltip id="bar-chart-tooltip" place="top" content="Bar Chart" />
           </div>
         </div>
       </div>
 
-      <div className="p-4 flex-auto" ref={containerRef}>
+      <div className="p-4 flex-auto">
         <div className="relative" style={{ height: "500px", width: "100%" }}>
           <canvas ref={chartRef} style={{ height: "100%", width: "100%" }}></canvas>
         </div>

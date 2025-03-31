@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useRef } from "react";
 import {
-    Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator
+    Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator
 } from "@/components/ui/breadcrumb";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -41,11 +41,10 @@ const EmailInput: React.FC = () => {
             setAttachments([...attachments, ...Array.from(files)]);
         }
     };
-    // Remove an attachment from the list
+
     const handleRemoveAttachment = (index: number) => {
         setAttachments(attachments.filter((_, i) => i !== index));
     };
-
 
     const handleSendEmail = async () => {
         if (!to) {
@@ -103,12 +102,10 @@ const EmailInput: React.FC = () => {
         }
     };
 
-
     const applyFormatting = (command: string, value?: string) => {
         document.execCommand(command, false, value || "");
     };
 
-    {/* Insert Table Function */ }
     const insertTable = () => {
         const messageDiv = messageRef.current;
         if (!messageDiv) return;
@@ -126,19 +123,18 @@ const EmailInput: React.FC = () => {
         tableHTML += "</table><br/>";
         messageDiv.innerHTML += tableHTML;
 
-        // Close Table Picker
         setShowTablePicker(false);
     };
-
 
     const insertHorizontalLine = () => {
         const messageDiv = messageRef.current;
         if (messageDiv) {
             const hr = document.createElement("hr");
-            hr.style.margin = "10px 0"; // Add spacing
+            hr.style.margin = "10px 0";
             messageDiv.appendChild(hr);
         }
     };
+
     return (
         <SidebarProvider>
             <AppSidebar />
@@ -157,14 +153,12 @@ const EmailInput: React.FC = () => {
                                     <BreadcrumbLink href="/reminder/table">Reminder</BreadcrumbLink>
                                 </BreadcrumbItem>
                                 <BreadcrumbSeparator className="hidden sm:block md:block" />
-                                <span className="hidden sm:block md:block">
-                                    Reminder Email
-                                </span>
+                                <span className="hidden sm:block md:block">Reminder Email</span>
                             </BreadcrumbList>
                         </Breadcrumb>
                     </div>
                     <div className="flex items-center space-x-4 ml-auto mr-4">
-                        <div  >
+                        <div>
                             <SearchBar />
                         </div>
                         <a href="/calendar">
@@ -180,11 +174,11 @@ const EmailInput: React.FC = () => {
                 {showTablePicker && (
                     <div
                         className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-10 z-50"
-                        onClick={() => setShowTablePicker(false)} // Click outside to close
+                        onClick={() => setShowTablePicker(false)} 
                     >
                         <div
                             className="bg-white shadow-md p-4 border rounded-md"
-                            onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside
+                            onClick={(e) => e.stopPropagation()}
                         >
                             <div className="grid grid-cols-6 gap-1">
                                 {[...Array(6)].map((_, row) =>
@@ -206,21 +200,33 @@ const EmailInput: React.FC = () => {
                     </div>
                 )}
 
-
-                <div className="p-6 w-full max-w-lg mx-auto">
+                <div className="p-6 w-full mx-auto">
                     <Card className="border border-gray-300 shadow-md rounded-lg">
                         <CardContent className="p-6 space-y-4">
                             <h2 className="text-lg font-semibold">New Message</h2>
                             <Separator className="my-2 border-gray-300" />
-                            <div className="flex items-center space-x-4">
-                                <label className="text-sm font-medium w-20">To:</label>
-                                <Input type="email" placeholder="Recipient's email" value={to} onChange={(e) => setTo(e.target.value)} />
+                            <div className="flex flex-col sm:flex-row items-center space-x-4">
+                                <label className="text-sm font-medium w-full sm:w-20">To</label>
+                                <Input
+                                    type="email"
+                                    placeholder="Enter recipient"
+                                    value={to}
+                                    onChange={(e) => setTo(e.target.value)}
+                                    className="w-full sm:w-[500px]"
+                                />
                             </div>
-                            <div className="flex items-center space-x-4">
-                                <label className="text-sm font-medium w-20">Subject:</label>
-                                <Input type="text" placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+                            <div className="flex flex-col sm:flex-row items-center space-x-4">
+                                <label className="text-sm font-medium w-full sm:w-20">Subject</label>
+                                <Input
+                                    type="text"
+                                    placeholder="Enter subject"
+                                    value={subject}
+                                    onChange={(e) => setSubject(e.target.value)}
+                                    className="w-full sm:w-[500px]"
+                                />
                             </div>
-                            <div className="border border-gray-300 rounded-md h-40 p-2 overflow-y-auto" contentEditable ref={messageRef} />  {attachments.length > 0 && (
+                            <div className="border border-gray-300 rounded-md h-60 p-2 overflow-y-auto" contentEditable ref={messageRef} />
+                            {attachments.length > 0 && (
                                 <div className="mt-2 border border-gray-300 rounded-md p-2">
                                     <h4 className="text-sm font-medium">Attachments:</h4>
                                     <ul className="space-y-1">
@@ -239,10 +245,7 @@ const EmailInput: React.FC = () => {
                                 </div>
                             )}
                             <div className="flex flex-wrap items-center gap-2 border border-gray-300 p-2 rounded-md">
-
                                 <IoMdAttach className="text-xl cursor-pointer hover:text-gray-500" onClick={handleFileClick} />
-                                {/* Display selected files with remove option */}
-
                                 <Button variant="outline" onClick={() => applyFormatting("bold")}><MdFormatBold /></Button>
                                 <Button variant="outline" onClick={() => applyFormatting("italic")}><MdFormatItalic /></Button>
                                 <Button variant="outline" onClick={() => applyFormatting("underline")}><MdFormatUnderlined /></Button>
@@ -274,7 +277,7 @@ const EmailInput: React.FC = () => {
                                 <Button variant="outline" onClick={() => applyFormatting("outdent")}><MdFormatIndentDecrease /></Button>
                                 <Button variant="outline" onClick={() => applyFormatting("subscript")}><MdSubscript /></Button>
                                 <Button variant="outline" onClick={() => applyFormatting("superscript")}><MdSuperscript /></Button>
-                                <Button variant="outline" onClick={() => setShowTablePicker(true)} ><MdTableChart /></Button>
+                                <Button variant="outline" onClick={() => setShowTablePicker(true)}><MdTableChart /></Button>
                                 <Button variant="outline" onClick={insertHorizontalLine}>
                                     <MdHorizontalRule />
                                 </Button>
@@ -305,4 +308,5 @@ const EmailInput: React.FC = () => {
         </SidebarProvider>
     );
 };
+
 export default EmailInput;

@@ -31,7 +31,7 @@ import {
   styled,
 } from "@mui/material";
 import { Button, Pagination, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow, Chip, Tooltip, ChipProps, Input } from "@heroui/react"
-import { Pencil, Trash2, Search, Calendar1, Calendar, Filter, Plus } from "lucide-react";
+import { Pencil, Trash2, Search, Calendar1, Calendar, Filter, Plus, Mail } from "lucide-react";
 
 const chartConfig = {
   visitors: {
@@ -115,7 +115,7 @@ interface Lead {
   endDate: string;
   notes: string;
   isActive: string;
-  createdAt: string; 
+  createdAt: string;
 }
 
 interface Invoice {
@@ -130,14 +130,14 @@ interface Invoice {
   amount: number;
   discount: number;
   gstRate: number;
-  status: "Paid" | "Unpaid" | "Pending"; 
+  status: "Paid" | "Unpaid" | "Pending";
   date: Date;
   endDate: Date;
   totalWithoutGst: number;
   totalWithGst: number;
   paidAmount: number;
   remainingAmount: number;
-  createdAt: string; 
+  createdAt: string;
 }
 
 interface Reminder {
@@ -152,7 +152,7 @@ interface Reminder {
   amount: number;
   discount: number;
   gstRate: number;
-  status: "Paid" | "Unpaid" | "Pending"; 
+  status: "Paid" | "Unpaid" | "Pending";
   date: Date;
   endDate: Date;
   totalWithoutGst: number;
@@ -191,7 +191,7 @@ interface Task {
   status: "Pending" | "Resolved" | "In Progress";
   priority: "High" | "Medium" | "Low";
   isActive: boolean;
-  createdAt: string; 
+  createdAt: string;
 }
 
 interface Schedule {
@@ -205,7 +205,7 @@ interface Schedule {
   date: string;
   recurrence: "one-time" | "Daily" | "Weekly" | "Monthly" | "Yearly";
   description: string;
-  createdAt: string; 
+  createdAt: string;
 }
 
 interface CategorizedLeads {
@@ -316,11 +316,11 @@ const Item = styled(Paper)(({ theme }) => ({
 
 const getChartDimensions = () => {
   if (typeof window !== 'undefined') {
-    const width = Math.min(600, window.innerWidth - 40); 
+    const width = Math.min(600, window.innerWidth - 40);
     const height = Math.min(400, width * 0.8);
     return { width, height };
   }
-  return { width: 600, height: 400 }; 
+  return { width: 600, height: 400 };
 };
 
 export default function Page() {
@@ -385,7 +385,7 @@ export default function Page() {
     direction: "descending",
   });
 
-  const [sortDescriptorInvoice, setSortDescriptorInvoice] = useState ({
+  const [sortDescriptorInvoice, setSortDescriptorInvoice] = useState({
     column: "createdAt",
     direction: "descending",
   })
@@ -409,7 +409,7 @@ export default function Page() {
     column: "createdAt",
     direction: "ascending",
   })
-  
+
   const filteredItems = React.useMemo(() => {
     let filteredLeads = [...leads];
 
@@ -531,7 +531,7 @@ export default function Page() {
           productName: reminder.productName,
           paidAmount: reminder.paidAmount,
           remainingAmount: reminder.remainingAmount
-          
+
         };
 
         return Object.values(searchableFields).some(value =>
@@ -577,7 +577,7 @@ export default function Page() {
   }, [schedule, filterValueSchedule, statusFilter]);
 
   const headerColumns = React.useMemo(() => {
-    if (visibleColumns.size === columns.length) return columns; 
+    if (visibleColumns.size === columns.length) return columns;
     return columns.filter((column) => visibleColumns.has(column.uid));
   }, [visibleColumns]);
 
@@ -701,8 +701,8 @@ export default function Page() {
           return;
         }
 
-        const sortedLeads = [...result.data].sort((a, b) => 
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        const sortedLeads = [...result.data].sort((a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
 
         setLeads(sortedLeads);
@@ -736,13 +736,13 @@ export default function Page() {
           return;
         }
 
-        const sortedInvoices = [...result.data].sort((a, b) => 
+        const sortedInvoices = [...result.data].sort((a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
 
         setInvoices(sortedInvoices);
         const categorized = sortedInvoices.reduce((acc: Record<string, Invoice[]>, invoice: Invoice) => {
-          if (!invoice.status) return acc; 
+          if (!invoice.status) return acc;
           if (!acc[invoice.status]) {
             acc[invoice.status] = [];
           }
@@ -774,7 +774,7 @@ export default function Page() {
           return;
         }
 
-        const sortedDeals = [...result.data].sort((a, b) => 
+        const sortedDeals = [...result.data].sort((a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
 
@@ -811,7 +811,7 @@ export default function Page() {
           return;
         }
 
-        const sortedTasks = [...result.data].sort((a, b) => 
+        const sortedTasks = [...result.data].sort((a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
 
@@ -846,7 +846,7 @@ export default function Page() {
           return;
         }
 
-        const sortedReminders = [...result.data].sort((a, b) => 
+        const sortedReminders = [...result.data].sort((a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
 
@@ -881,9 +881,9 @@ export default function Page() {
           return;
         }
 
-        const sortedSchedules = [...result.data].sort((a, b) => 
+        const sortedSchedules = [...result.data].sort((a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+        );
 
         setSchedule(sortedSchedules);
 
@@ -916,70 +916,70 @@ export default function Page() {
     }
   }, [page]);
 
-//Invoice  Page
-const onNextPageInvoice = React.useCallback(() => {
-  if (pageInvoice < pagesInvoice) {
-    setPageInvoice(pageInvoice + 1);
-  }
-}, [pageInvoice, pagesInvoice]);
+  //Invoice  Page
+  const onNextPageInvoice = React.useCallback(() => {
+    if (pageInvoice < pagesInvoice) {
+      setPageInvoice(pageInvoice + 1);
+    }
+  }, [pageInvoice, pagesInvoice]);
 
-const onPreviousPageInvoice = React.useCallback(() => {
-  if (pageInvoice > 1) {
-    setPageInvoice(pageInvoice - 1);
-  }
-}, [pageInvoice]);
+  const onPreviousPageInvoice = React.useCallback(() => {
+    if (pageInvoice > 1) {
+      setPageInvoice(pageInvoice - 1);
+    }
+  }, [pageInvoice]);
 
-//Deal Page
-const onNextPageDeal = React.useCallback(() => {
-if (pageDeal < pagesDeal) {
-  setPageDeal(pageDeal + 1);
-}
-}, [pageDeal, pagesDeal]);
+  //Deal Page
+  const onNextPageDeal = React.useCallback(() => {
+    if (pageDeal < pagesDeal) {
+      setPageDeal(pageDeal + 1);
+    }
+  }, [pageDeal, pagesDeal]);
 
-const onPreviousPageDeal = React.useCallback(() => {
-if (pageDeal > 1) {
-  setPageDeal(pageDeal - 1);
-}
-}, [pageDeal]);
+  const onPreviousPageDeal = React.useCallback(() => {
+    if (pageDeal > 1) {
+      setPageDeal(pageDeal - 1);
+    }
+  }, [pageDeal]);
 
-//Taskk Page
-const onNextPageTask = React.useCallback(() => {
-if (pageTask < pagesTask) {
-  setPageTask(pageTask + 1);
-}
-}, [pageTask, pagesTask]);
+  //Taskk Page
+  const onNextPageTask = React.useCallback(() => {
+    if (pageTask < pagesTask) {
+      setPageTask(pageTask + 1);
+    }
+  }, [pageTask, pagesTask]);
 
-const onPreviousPageTask = React.useCallback(() => {
-if (pageTask > 1) {
-  setPageTask(pageTask - 1);
-}
-}, [pageTask]);
+  const onPreviousPageTask = React.useCallback(() => {
+    if (pageTask > 1) {
+      setPageTask(pageTask - 1);
+    }
+  }, [pageTask]);
 
-//Reminder Page
-const onNextPageReminder = React.useCallback(() => {
-if (pageReminder < pagesReminder) {
-  setPageReminder(pageReminder + 1);
-}
-}, [pageReminder, pagesReminder]);
+  //Reminder Page
+  const onNextPageReminder = React.useCallback(() => {
+    if (pageReminder < pagesReminder) {
+      setPageReminder(pageReminder + 1);
+    }
+  }, [pageReminder, pagesReminder]);
 
-const onPreviousPageReminder = React.useCallback(() => {
-if (pageReminder > 1) {
-  setPageReminder(pageReminder - 1);
-}
-}, [pageReminder]);
+  const onPreviousPageReminder = React.useCallback(() => {
+    if (pageReminder > 1) {
+      setPageReminder(pageReminder - 1);
+    }
+  }, [pageReminder]);
 
-//Schedule Page
-const onNextPageSchedule = React.useCallback(() => {
-if (pageSchedule < pagesSchedule) {
-  setPageSchedule(pageSchedule + 1);
-}
-}, [pageSchedule, pagesSchedule]);
+  //Schedule Page
+  const onNextPageSchedule = React.useCallback(() => {
+    if (pageSchedule < pagesSchedule) {
+      setPageSchedule(pageSchedule + 1);
+    }
+  }, [pageSchedule, pagesSchedule]);
 
-const onPreviousPageSchedule = React.useCallback(() => {
-if (pageSchedule > 1) {
-  setPageSchedule(pageSchedule - 1);
-}
-}, [pageSchedule]);
+  const onPreviousPageSchedule = React.useCallback(() => {
+    if (pageSchedule > 1) {
+      setPageSchedule(pageSchedule - 1);
+    }
+  }, [pageSchedule]);
 
   //Lead Chart
   const dynamicChartData = useMemo(() => {
@@ -1520,7 +1520,7 @@ if (pageSchedule > 1) {
                   tickLine={false}
                   tickMargin={10}
                   axisLine={false}
-                  tick={{ fill: "white" }} 
+                  tick={{ fill: "white" }}
                   tickFormatter={(value) =>
                     chartConfigDeal[value as keyof typeof chartConfigDeal]?.label
                   }
@@ -1904,7 +1904,7 @@ if (pageSchedule > 1) {
     switch (columnKey) {
       case "subject":
       case "name":
-      
+
         return cellValue;
       case "actions":
         return (
@@ -1921,20 +1921,20 @@ if (pageSchedule > 1) {
             </Tooltip>
           </div>
         );
-        case "date":
-        case "endDate": {
-          if (!cellValue) return "N/A"; 
+      case "date":
+      case "endDate": {
+        if (!cellValue) return "N/A";
 
-          const date = new Date(cellValue);
-          if (isNaN(date.getTime())) return "Invalid Date"; 
+        const date = new Date(cellValue);
+        if (isNaN(date.getTime())) return "Invalid Date";
 
-          // Format date as dd-mm-yyyy
-          const day = String(date.getDate()).padStart(2, "0");
-          const month = String(date.getMonth() + 1).padStart(2, "0");
-          const year = date.getFullYear();
+        // Format date as dd-mm-yyyy
+        const day = String(date.getDate()).padStart(2, "0");
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const year = date.getFullYear();
 
-          return `${day}/${month}/${year}`;
-        }
+        return `${day}/${month}/${year}`;
+      }
 
       default:
         return cellValue;
@@ -2008,499 +2008,503 @@ if (pageSchedule > 1) {
             </Tooltip>
           </div>
         );
-        case "date":{
-          if (!cellValue) return "N/A"; 
-        
-          const date = new Date(cellValue);
-          if (isNaN(date.getTime())) return "Invalid Date"; 
-        
-          const day = String(date.getDate()).padStart(2, "0");
-          const month = String(date.getMonth() + 1).padStart(2, "0"); 
-          const year = date.getFullYear();
-        
-          return `${day}/${month}/${year}`;
-        }
+      case "date": {
+        if (!cellValue) return "N/A";
+
+        const date = new Date(cellValue);
+        if (isNaN(date.getTime())) return "Invalid Date";
+
+        const day = String(date.getDate()).padStart(2, "0");
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const year = date.getFullYear();
+
+        return `${day}/${month}/${year}`;
+      }
     }
   }, []);
 
   return (
-<SidebarProvider>
-  <AppSidebar />
-  <SidebarInset>
-    <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 border-b">
-      <div className="flex items-center gap-2 px-4">
-        <SidebarTrigger className="-ml-1" />
-        <ModeToggle />
-        <Separator orientation="vertical" className="mr-2 h-4" />
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem className="hidden md:block">
-              <span>Dashboard</span>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </div>
-      <div className="flex items-center space-x-4 ml-auto mr-4">
-        <div><SearchBar /></div>
-        <a href="/calendar"><div><Calendar1 /></div></a>
-        <div><Notification /></div>
-      </div>
-    </header>
-
-    {/* Main container that locks width for mobile */}
-    <div className="w-full max-w-[300px] mx-auto md:max-w-full">
-      <Box sx={{ width: '100%' }}>
-        <h1 className="text-amber-500 font-bold mb-8 mt-4 text-xl text-center">S P R I E R S</h1>
-        <Grid container rowSpacing={1} columnSpacing={{ xs: 1, sm: 2, md: 3 }}>
-          {/* Chart Sections */}
-          <Grid item xs={12} md={6} lg={4} className="pb-4">
-            <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
-              <FormControl 
-                fullWidth 
-                sx={{
-                  '& .MuiInputLabel-root': {
-                    color: 'gray', 
-                  },
-                  '& .MuiInputLabel-root.Mui-focused': {
-                    color: 'black', 
-                  },
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': {
-                      borderColor: 'gray', 
-                    },
-                    '&:hover fieldset': {
-                      borderColor: 'black', 
-                    },
-                    '&.Mui-focused fieldset': {
-                      borderColor: 'black', 
-                    },
-                  },
-                }}
-              >
-                <InputLabel id="chart-select-label">Select Chart</InputLabel>
-                <Select
-                  labelId="chart-select-label"
-                  value={selectedChart}
-                  onChange={(e) => setSelectedChart(e.target.value)}
-                  label="Select Chart"
-                >
-                  <MenuItem value="Pie Chart">Pie Chart</MenuItem>
-                  <MenuItem value="Radial Chart">Radial Chart</MenuItem>
-                  <MenuItem value="Bar Chart">Bar Chart</MenuItem>
-                </Select>
-              </FormControl>
-              <div className="mt-4">{renderChartLead()}</div>
-            </Item>
-          </Grid>
-
-          <Grid item xs={12} md={6} lg={4} className="pb-4">
-            <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
-            <FormControl 
-                fullWidth 
-                sx={{
-                  '& .MuiInputLabel-root': {
-                    color: 'gray', 
-                  },
-                  '& .MuiInputLabel-root.Mui-focused': {
-                    color: 'black', 
-                  },
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': {
-                      borderColor: 'gray', 
-                    },
-                    '&:hover fieldset': {
-                      borderColor: 'black', 
-                    },
-                    '&.Mui-focused fieldset': {
-                      borderColor: 'black', 
-                    },
-                  },
-                }}
-              >
-                <InputLabel id="chart-select-label">Select Chart</InputLabel>
-                <Select
-                  labelId="chart-select-label"
-                  value={selectedChartDeal}
-                  onChange={(e) => setSelectedChartDeal(e.target.value)}
-                  label="Select Chart"
-                >
-                  <MenuItem value="Pie Chart">Pie Chart</MenuItem>
-                  <MenuItem value="Radial Chart">Radial Chart</MenuItem>
-                  <MenuItem value="Bar Chart">Bar Chart</MenuItem>
-                </Select>
-              </FormControl>
-              <div className="mt-4">{renderChartDeal()}</div>
-            </Item>
-          </Grid>
-
-          <Grid item xs={12} md={6} lg={4} className="pb-4">
-            <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
-            <FormControl 
-                fullWidth 
-                sx={{
-                  '& .MuiInputLabel-root': {
-                    color: 'gray', 
-                  },
-                  '& .MuiInputLabel-root.Mui-focused': {
-                    color: 'black', 
-                  },
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': {
-                      borderColor: 'gray', 
-                    },
-                    '&:hover fieldset': {
-                      borderColor: 'black', 
-                    },
-                    '&.Mui-focused fieldset': {
-                      borderColor: 'black', 
-                    },
-                  },
-                }}
-              >
-                <InputLabel id="chart-select-label">Select Chart</InputLabel>
-                <Select
-                  labelId="chart-select-label"
-                  value={selectedChartInvoice}
-                  onChange={(e) => setSelectedChartInvoice(e.target.value)}
-                  label="Select Chart"
-                >
-                  <MenuItem value="Pie Chart">Pie Chart</MenuItem>
-                  <MenuItem value="Radial Chart">Radial Chart</MenuItem>
-                  <MenuItem value="Bar Chart">Bar Chart</MenuItem>
-                </Select>
-              </FormControl>
-              <div className="mt-4">{renderChartInvoice()}</div>
-            </Item>
-          </Grid>
-
-          {/* Lead Record Section */}
-          <Grid item xs={12} md={6} lg={6} className="pb-4">
-            <Item className="bg-white shadow-lg rounded-xl p-6">
-              <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Lead Record</h1>
-              <div className="flex flex-wrap justify-between items-center gap-3 ">
-                <Input
-                  isClearable
-                  className="w-full md:w-[30%] border border-gray-100 rounded-lg"
-                  placeholder="Search"
-                  startContent={<Search size={20} />}
-                  value={filterValue}
-                  onClear={() => setFilterValue("")}
-                  onValueChange={setFilterValue}
-                />
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 border-b">
+          <div className="flex items-center gap-2 px-4">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 h-4" />
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem className="hidden md:block">
+                  <span>Dashboard</span>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
+          <div className="flex items-center space-x-4 ml-auto mr-4">
+            <div><SearchBar /></div>
+            <a href="/email">
+              <div>
+                <Mail />
               </div>
-              <div className=" w-full overflow-x-auto">
-                <Table
-                  isHeaderSticky
-                  aria-label="Leads table with custom cells, pagination and sorting"
-                  bottomContent={bottomContent}
-                  bottomContentPlacement="outside"
-                  classNames={{
-                    wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
-                  }}
-                  selectedKeys={selectedKeys}
-                  selectionMode="none"
-                  sortDescriptor={sortDescriptor}
-                  onSelectionChange={setSelectedKeys}
-                  onSortChange={setSortDescriptor}
-                >
-                  <TableHeader columns={headerColumns}>
-                    {(column) => (
-                      <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                        className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
-                      >
-                        {column.name}
-                      </TableColumn>
-                    )}
-                  </TableHeader>
-                  <TableBody emptyContent={"No lead available"} items={sortedItems}>
-                    {(item) => (
-                      <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
-                      {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCell(item, columnKey)}</TableCell>)}
-                    </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </Item>
-          </Grid>
+            </a>
+            <a href="/calendar"><div><Calendar1 /></div></a>
+            <div><Notification /></div>
+          </div>
+        </header>
 
-          <Grid item xs={12} md={6} lg={6} className="pb-4">
-            <Item className="bg-white shadow-lg rounded-xl p-6">
-              <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Deal Record</h1>
-              <div className="flex flex-wrap justify-between items-center gap-3">
-                <Input
-                  isClearable
-                  className="w-full md:w-[30%] border border-gray-100 rounded-lg"
-                  placeholder="Search"
-                  startContent={<Search size={20} />}
-                  value={filterValueDeal}
-                  onClear={() => setFilterValueDeal("")}
-                  onValueChange={setFilterValueDeal}
-                />
-              </div>
-              <div className="overflow-x-auto">
-                <Table
-                  isHeaderSticky
-                  aria-label="Deals table with custom cells, pagination and sorting"
-                  bottomContent={bottomContentDeal}
-                  bottomContentPlacement="outside"
-                  classNames={{
-                    wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
-                  }}
-                  selectedKeys={selectedKeysDeal}
-                  selectionMode="none"
-                  sortDescriptor={sortDescriptorDeal}
-                  onSelectionChange={setSelectedKeysDeal}
-                  onSortChange={setSortDescriptorDeal}
-                >
-                  <TableHeader columns={columnsDeal}>
-                    {(column) => (
-                      <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                        className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
-                      >
-                        {column.name}
-                      </TableColumn>
-                    )}
-                  </TableHeader>
-                  <TableBody emptyContent={"No deal available"} items={sortedDeals}>
-                    {(item) => (
-                      <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
-                      {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCellDeal(item, columnKey)}</TableCell>)}
-                    </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </Item>
-          </Grid>
-
-          <Grid item xs={12} md={6} lg={6} className="pb-4">
-            <Item className="bg-white shadow-lg rounded-xl p-6">
-              <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Invoice Record</h1>
-                <div className="flex flex-wrap justify-between items-center gap-3">
-                  <Input
-                    isClearable
-                    className="w-full md:w-[30%] border border-gray-100 rounded-lg"
-                    placeholder="Search"
-                    startContent={<Search size={20} />}
-                    value={filterValueInvoice}
-                    onClear={() => setFilterValueInvoice("")}
-                    onValueChange={setFilterValueInvoice}
-                  />
-                </div>
-              <div className="overflow-x-auto">
-                <Table
-                  isHeaderSticky
-                  aria-label="Invoices table with custom cells, pagination and sorting"
-                  bottomContent={bottomContentInvoice}
-                  bottomContentPlacement="outside"
-                  classNames={{
-                    wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
-                  }}
-                  selectedKeys={selectedKeysInvoice}
-                  selectionMode="none"
-                  sortDescriptor={sortDescriptorInvoice}
-                  onSortChange={setSortDescriptorInvoice}
-                  topContentPlacement="outside"
-                >
-                  <TableHeader columns={columnsInvoice}>
-                    {(column) => (
-                      <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                        className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
-                      >
-                        {column.name}
-                      </TableColumn>
-                    )}
-                  </TableHeader>
-                  <TableBody emptyContent={"No invoice available"} items={sortedInvoice}>
-                    {(item) => (
-                      <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
-                      {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCellInvoice(item, columnKey)}</TableCell>)}
-                    </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </Item>
-          </Grid>
-
-          <Grid item xs={12} md={6} lg={6} className="pb-4">
-            <Item className="bg-white shadow-lg rounded-xl p-6">
-              <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Reminder Record</h1>
-                <div className="flex flex-wrap justify-between items-center gap-3">
-                  <Input
-                    isClearable
-                    className="w-full md:w-[30%] border border-gray-100 rounded-lg"
-                    placeholder="Search"
-                    startContent={<Search size={20} />}
-                    value={filterValueReminder}
-                    onClear={() => setFilterValueReminder("")}
-                    onValueChange={setFilterValueReminder}
-                  />
-                </div>
-                <div className="overflow-x-auto">
-                  <Table
-                    isHeaderSticky
-                    aria-label="Invoices table with custom cells, pagination and sorting"
-                    bottomContent={bottomContentReminder}
-                    bottomContentPlacement="outside"
-                    classNames={{
-                      wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
+        {/* Main container that locks width for mobile */}
+        <div className="w-full max-w-[300px] mx-auto md:max-w-full">
+          <Box sx={{ width: '100%' }}>
+            <h1 className="text-amber-500 font-bold mb-8 mt-4 text-xl text-center">S P R I E R S</h1>
+            <Grid container rowSpacing={1} columnSpacing={{ xs: 1, sm: 2, md: 3 }}>
+              {/* Chart Sections */}
+              <Grid item xs={12} md={6} lg={4} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
+                  <FormControl
+                    fullWidth
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        color: 'gray',
+                      },
+                      '& .MuiInputLabel-root.Mui-focused': {
+                        color: 'black',
+                      },
+                      '& .MuiOutlinedInput-root': {
+                        '& fieldset': {
+                          borderColor: 'gray',
+                        },
+                        '&:hover fieldset': {
+                          borderColor: 'black',
+                        },
+                        '&.Mui-focused fieldset': {
+                          borderColor: 'black',
+                        },
+                      },
                     }}
-                    selectedKeys={selectedKeysReminder}
-                    selectionMode="none"
-                    sortDescriptor={sortDescriptorReminder}
-                    onSelectionChange={setSelectedKeysReminder}
-                    onSortChange={setSortDescriptorReminder}
                   >
-                    <TableHeader columns={columnsReminder}>
-                      {(column) => (
-                        <TableColumn
-                          key={column.uid}
-                          align={column.uid === "actions" ? "center" : "start"}
-                          allowsSorting={column.sortable}
-                          className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
-                        >
-                          {column.name}
-                        </TableColumn>
-                      )}
-                    </TableHeader>
-                    <TableBody emptyContent={"No reminder available"} items={sortedReminder}>
-                      {(item) => (
-                        <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
-                        {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCellReminder(item, columnKey)}</TableCell>)}
-                      </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-            </Item>
-          </Grid>
+                    <InputLabel id="chart-select-label">Select Chart</InputLabel>
+                    <Select
+                      labelId="chart-select-label"
+                      value={selectedChart}
+                      onChange={(e) => setSelectedChart(e.target.value)}
+                      label="Select Chart"
+                    >
+                      <MenuItem value="Pie Chart">Pie Chart</MenuItem>
+                      <MenuItem value="Radial Chart">Radial Chart</MenuItem>
+                      <MenuItem value="Bar Chart">Bar Chart</MenuItem>
+                    </Select>
+                  </FormControl>
+                  <div className="mt-4">{renderChartLead()}</div>
+                </Item>
+              </Grid>
 
-            <Grid item xs={12} md={6} lg={6} className="pb-4">
-              <Item className="bg-white shadow-lg rounded-xl p-6">
-                <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Task Record</h1>
-                <div className="flex flex-wrap justify-between items-center gap-3">
-                  <Input
-                    isClearable
-                    className="w-full md:w-[30%] border border-gray-100 rounded-lg"
-                    placeholder="Search"
-                    startContent={<Search size={20} />}
-                    value={filterValueTask}
-                    onClear={() => setFilterValueTask("")}
-                    onValueChange={setFilterValueTask}
-                  />
-                </div>
-                <div className="overflow-x-auto">
-                <Table
-                  isHeaderSticky
-                  aria-label="Tasks table with custom cells, pagination and sorting"
-                  bottomContent={bottomContentTask}
-                  bottomContentPlacement="outside"
-                  classNames={{
-                    wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
-                  }}
-                  selectedKeys={selectedKeysTask}
-                  selectionMode="none"
-                  sortDescriptor={sortDescriptorTask}
-                  onSelectionChange={setSelectedKeysTask}
-                  onSortChange={setSortDescriptorTask}
-                >
-                  <TableHeader columns={columnsTask}>
-                    {(column) => (
-                      <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                        className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
-                      >
-                        {column.name}
-                      </TableColumn>
-                    )}
-                  </TableHeader>
-                  <TableBody emptyContent={"No task available"} items={sortedTasks}>
-                    {(item) => (
-                      <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
-                      {(columnKey) => (
-                        <TableCell className="px-4 py-3 text-gray-700">{renderCellTask(item, columnKey)}</TableCell>)}
-                    </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-                </div>
-              </Item>
-            </Grid>
-
-            <Grid item xs={12} md={6} lg={6} className="pb-4">
-              <Item className="bg-white shadow-lg rounded-xl p-6">
-                <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Event or Meeting Record</h1>
-                <div className="flex flex-wrap justify-between items-center gap-3">
-                  <Input
-                    isClearable
-                    className="w-full md:w-[30%] border border-gray-100 rounded-lg"
-                    placeholder="Search"
-                    startContent={<Search size={20} />}
-                    value={filterValueSchedule}
-                    onClear={() => setFilterValueSchedule("")}
-                    onValueChange={setFilterValueSchedule}
-                  />
-                </div>
-                <div className="overflow-x-auto">
-                  <Table
-                    isHeaderSticky
-                    aria-label="Schedule table with custom cells, pagination and sorting"
-                    bottomContent={bottomContentSchedule}
-                    bottomContentPlacement="outside"
-                    classNames={{
-                      wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
+              <Grid item xs={12} md={6} lg={4} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
+                  <FormControl
+                    fullWidth
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        color: 'gray',
+                      },
+                      '& .MuiInputLabel-root.Mui-focused': {
+                        color: 'black',
+                      },
+                      '& .MuiOutlinedInput-root': {
+                        '& fieldset': {
+                          borderColor: 'gray',
+                        },
+                        '&:hover fieldset': {
+                          borderColor: 'black',
+                        },
+                        '&.Mui-focused fieldset': {
+                          borderColor: 'black',
+                        },
+                      },
                     }}
-                    selectedKeys={selectedKeysSchedule}
-                    selectionMode="none"
-                    sortDescriptor={sortDescriptorSchedule}
-                    onSelectionChange={setSelectedKeysSchedule}
-                    onSortChange={setSortDescriptorSchedule}
                   >
-                    <TableHeader columns={columnsSchedule}>
-                      {(column) => (
-                        <TableColumn
-                          key={column.uid}
-                          align={column.uid === "actions" ? "center" : "start"}
-                          allowsSorting={column.sortable}
-                          className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
-                        >
-                          {column.name}
-                        </TableColumn>
-                      )}
-                    </TableHeader>
-                    <TableBody emptyContent={"No event or meeting available"} items={sortedSchedule}>
-                      {(item) => (
-                        <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
-                          {(columnKey) => (
-                            <TableCell className="px-4 py-3 text-gray-700">{renderCellSchedule(item, columnKey)}</TableCell>
-                          )}                        
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              </Item>
+                    <InputLabel id="chart-select-label">Select Chart</InputLabel>
+                    <Select
+                      labelId="chart-select-label"
+                      value={selectedChartDeal}
+                      onChange={(e) => setSelectedChartDeal(e.target.value)}
+                      label="Select Chart"
+                    >
+                      <MenuItem value="Pie Chart">Pie Chart</MenuItem>
+                      <MenuItem value="Radial Chart">Radial Chart</MenuItem>
+                      <MenuItem value="Bar Chart">Bar Chart</MenuItem>
+                    </Select>
+                  </FormControl>
+                  <div className="mt-4">{renderChartDeal()}</div>
+                </Item>
+              </Grid>
+
+              <Grid item xs={12} md={6} lg={4} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
+                  <FormControl
+                    fullWidth
+                    sx={{
+                      '& .MuiInputLabel-root': {
+                        color: 'gray',
+                      },
+                      '& .MuiInputLabel-root.Mui-focused': {
+                        color: 'black',
+                      },
+                      '& .MuiOutlinedInput-root': {
+                        '& fieldset': {
+                          borderColor: 'gray',
+                        },
+                        '&:hover fieldset': {
+                          borderColor: 'black',
+                        },
+                        '&.Mui-focused fieldset': {
+                          borderColor: 'black',
+                        },
+                      },
+                    }}
+                  >
+                    <InputLabel id="chart-select-label">Select Chart</InputLabel>
+                    <Select
+                      labelId="chart-select-label"
+                      value={selectedChartInvoice}
+                      onChange={(e) => setSelectedChartInvoice(e.target.value)}
+                      label="Select Chart"
+                    >
+                      <MenuItem value="Pie Chart">Pie Chart</MenuItem>
+                      <MenuItem value="Radial Chart">Radial Chart</MenuItem>
+                      <MenuItem value="Bar Chart">Bar Chart</MenuItem>
+                    </Select>
+                  </FormControl>
+                  <div className="mt-4">{renderChartInvoice()}</div>
+                </Item>
+              </Grid>
+
+              {/* Lead Record Section */}
+              <Grid item xs={12} md={6} lg={6} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-6">
+                  <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Lead Record</h1>
+                  <div className="flex flex-wrap justify-between items-center gap-3 ">
+                    <Input
+                      isClearable
+                      className="w-full md:w-[100%] border border-gray-100 rounded-lg"
+                      placeholder="Search"
+                      startContent={<Search size={20} />}
+                      value={filterValue}
+                      onClear={() => setFilterValue("")}
+                      onValueChange={setFilterValue}
+                    />
+                  </div>
+                  <div className=" w-full overflow-x-auto">
+                    <Table
+                      isHeaderSticky
+                      aria-label="Leads table with custom cells, pagination and sorting"
+                      bottomContent={bottomContent}
+                      bottomContentPlacement="outside"
+                      classNames={{
+                        wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
+                      }}
+                      selectedKeys={selectedKeys}
+                      selectionMode="none"
+                      sortDescriptor={sortDescriptor}
+                      onSelectionChange={setSelectedKeys}
+                      onSortChange={setSortDescriptor}
+                    >
+                      <TableHeader columns={headerColumns}>
+                        {(column) => (
+                          <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                            className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
+                          >
+                            {column.name}
+                          </TableColumn>
+                        )}
+                      </TableHeader>
+                      <TableBody emptyContent={"No lead available"} items={sortedItems}>
+                        {(item) => (
+                          <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
+                            {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCell(item, columnKey)}</TableCell>)}
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </Item>
+              </Grid>
+
+              <Grid item xs={12} md={6} lg={6} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-6">
+                  <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Deal Record</h1>
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <Input
+                      isClearable
+                      className="w-full md:w-[100%] border border-gray-100 rounded-lg"
+                      placeholder="Search"
+                      startContent={<Search size={20} />}
+                      value={filterValueDeal}
+                      onClear={() => setFilterValueDeal("")}
+                      onValueChange={setFilterValueDeal}
+                    />
+                  </div>
+                  <div className="overflow-x-auto">
+                    <Table
+                      isHeaderSticky
+                      aria-label="Deals table with custom cells, pagination and sorting"
+                      bottomContent={bottomContentDeal}
+                      bottomContentPlacement="outside"
+                      classNames={{
+                        wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
+                      }}
+                      selectedKeys={selectedKeysDeal}
+                      selectionMode="none"
+                      sortDescriptor={sortDescriptorDeal}
+                      onSelectionChange={setSelectedKeysDeal}
+                      onSortChange={setSortDescriptorDeal}
+                    >
+                      <TableHeader columns={columnsDeal}>
+                        {(column) => (
+                          <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                            className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
+                          >
+                            {column.name}
+                          </TableColumn>
+                        )}
+                      </TableHeader>
+                      <TableBody emptyContent={"No deal available"} items={sortedDeals}>
+                        {(item) => (
+                          <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
+                            {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCellDeal(item, columnKey)}</TableCell>)}
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </Item>
+              </Grid>
+
+              <Grid item xs={12} md={6} lg={6} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-6">
+                  <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Invoice Record</h1>
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <Input
+                      isClearable
+                      className="w-full md:w-[100%] border border-gray-100 rounded-lg"
+                      placeholder="Search"
+                      startContent={<Search size={20} />}
+                      value={filterValueInvoice}
+                      onClear={() => setFilterValueInvoice("")}
+                      onValueChange={setFilterValueInvoice}
+                    />
+                  </div>
+                  <div className="overflow-x-auto">
+                    <Table
+                      isHeaderSticky
+                      aria-label="Invoices table with custom cells, pagination and sorting"
+                      bottomContent={bottomContentInvoice}
+                      bottomContentPlacement="outside"
+                      classNames={{
+                        wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
+                      }}
+                      selectedKeys={selectedKeysInvoice}
+                      selectionMode="none"
+                      sortDescriptor={sortDescriptorInvoice}
+                      onSortChange={setSortDescriptorInvoice}
+                      topContentPlacement="outside"
+                    >
+                      <TableHeader columns={columnsInvoice}>
+                        {(column) => (
+                          <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                            className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
+                          >
+                            {column.name}
+                          </TableColumn>
+                        )}
+                      </TableHeader>
+                      <TableBody emptyContent={"No invoice available"} items={sortedInvoice}>
+                        {(item) => (
+                          <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
+                            {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCellInvoice(item, columnKey)}</TableCell>)}
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </Item>
+              </Grid>
+
+              <Grid item xs={12} md={6} lg={6} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-6">
+                  <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Reminder Record</h1>
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <Input
+                      isClearable
+                      className="w-full md:w-[100%] border border-gray-100 rounded-lg"
+                      placeholder="Search"
+                      startContent={<Search size={20} />}
+                      value={filterValueReminder}
+                      onClear={() => setFilterValueReminder("")}
+                      onValueChange={setFilterValueReminder}
+                    />
+                  </div>
+                  <div className="overflow-x-auto">
+                    <Table
+                      isHeaderSticky
+                      aria-label="Invoices table with custom cells, pagination and sorting"
+                      bottomContent={bottomContentReminder}
+                      bottomContentPlacement="outside"
+                      classNames={{
+                        wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
+                      }}
+                      selectedKeys={selectedKeysReminder}
+                      selectionMode="none"
+                      sortDescriptor={sortDescriptorReminder}
+                      onSelectionChange={setSelectedKeysReminder}
+                      onSortChange={setSortDescriptorReminder}
+                    >
+                      <TableHeader columns={columnsReminder}>
+                        {(column) => (
+                          <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                            className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
+                          >
+                            {column.name}
+                          </TableColumn>
+                        )}
+                      </TableHeader>
+                      <TableBody emptyContent={"No reminder available"} items={sortedReminder}>
+                        {(item) => (
+                          <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
+                            {(columnKey) => (<TableCell className="px-4 py-3 text-gray-700">{renderCellReminder(item, columnKey)}</TableCell>)}
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </Item>
+              </Grid>
+
+              <Grid item xs={12} md={6} lg={6} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-6">
+                  <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Task Record</h1>
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <Input
+                      isClearable
+                      className="w-full md:w-[100%] border border-gray-100 rounded-lg"
+                      placeholder="Search"
+                      startContent={<Search size={20} />}
+                      value={filterValueTask}
+                      onClear={() => setFilterValueTask("")}
+                      onValueChange={setFilterValueTask}
+                    />
+                  </div>
+                  <div className="overflow-x-auto">
+                    <Table
+                      isHeaderSticky
+                      aria-label="Tasks table with custom cells, pagination and sorting"
+                      bottomContent={bottomContentTask}
+                      bottomContentPlacement="outside"
+                      classNames={{
+                        wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
+                      }}
+                      selectedKeys={selectedKeysTask}
+                      selectionMode="none"
+                      sortDescriptor={sortDescriptorTask}
+                      onSelectionChange={setSelectedKeysTask}
+                      onSortChange={setSortDescriptorTask}
+                    >
+                      <TableHeader columns={columnsTask}>
+                        {(column) => (
+                          <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                            className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
+                          >
+                            {column.name}
+                          </TableColumn>
+                        )}
+                      </TableHeader>
+                      <TableBody emptyContent={"No task available"} items={sortedTasks}>
+                        {(item) => (
+                          <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
+                            {(columnKey) => (
+                              <TableCell className="px-4 py-3 text-gray-700">{renderCellTask(item, columnKey)}</TableCell>)}
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </Item>
+              </Grid>
+
+              <Grid item xs={12} md={6} lg={6} className="pb-4">
+                <Item className="bg-white shadow-lg rounded-xl p-6">
+                  <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Event or Meeting Record</h1>
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <Input
+                      isClearable
+                      className="w-full md:w-[100%] border border-gray-100 rounded-lg"
+                      placeholder="Search"
+                      startContent={<Search size={20} />}
+                      value={filterValueSchedule}
+                      onClear={() => setFilterValueSchedule("")}
+                      onValueChange={setFilterValueSchedule}
+                    />
+                  </div>
+                  <div className="overflow-x-auto">
+                    <Table
+                      isHeaderSticky
+                      aria-label="Schedule table with custom cells, pagination and sorting"
+                      bottomContent={bottomContentSchedule}
+                      bottomContentPlacement="outside"
+                      classNames={{
+                        wrapper: "max-h-[382px] w-full rounded-lg shadow-sm overflow-y-auto scrollbar-hide border border-gray-100 mt-4",
+                      }}
+                      selectedKeys={selectedKeysSchedule}
+                      selectionMode="none"
+                      sortDescriptor={sortDescriptorSchedule}
+                      onSelectionChange={setSelectedKeysSchedule}
+                      onSortChange={setSortDescriptorSchedule}
+                    >
+                      <TableHeader columns={columnsSchedule}>
+                        {(column) => (
+                          <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                            className="text-gray-700 font-semibold bg-gray-50 px-2 py-4"
+                          >
+                            {column.name}
+                          </TableColumn>
+                        )}
+                      </TableHeader>
+                      <TableBody emptyContent={"No event or meeting available"} items={sortedSchedule}>
+                        {(item) => (
+                          <TableRow key={item._id} className="hover:bg-gray-50 transition duration-200">
+                            {(columnKey) => (
+                              <TableCell className="px-4 py-3 text-gray-700">{renderCellSchedule(item, columnKey)}</TableCell>
+                            )}
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </Item>
+              </Grid>
+
+
             </Grid>
-
-
-        </Grid>
-      </Box>
-    </div>
-  </SidebarInset>
-</SidebarProvider>
+          </Box>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
 
   )
 }

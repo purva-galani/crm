@@ -29,7 +29,7 @@ interface Complaint {
     caseStatus: string;
     priority: string;
     caseOrigin: string;
-    createdAt: string; 
+    createdAt: string;
 }
 
 const generateUniqueId = () => {
@@ -38,10 +38,10 @@ const generateUniqueId = () => {
 
 const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');  
-    const month = String(date.getMonth() + 1).padStart(2, '0');  
-    const year = date.getFullYear();  
-    return `${day}/${month}/${year}`;  
+    const day = String(date.getDate()).padStart(2, '0');  // Ensure two digits for day
+    const month = String(date.getMonth() + 1).padStart(2, '0');  // Get month and ensure two digits
+    const year = date.getFullYear();  // Get the full year
+    return `${day}/${month}/${year}`;  // Returns "dd-mm-yyyy"
 };
 
 const columns = [
@@ -66,10 +66,10 @@ const INITIAL_VISIBLE_COLUMNS = ["companyName", "complainerName", "contactNumber
 
 const complaintSchema = z.object({
     companyName: z.string().optional(),
-    complainerName: z.string().min(2, { message: "Complainer name is required." }),
-    contactNumber: z.string().optional(),
+    complainerName: z.string().nonempty({ message: "Required" }),
+    contactNumber: z.string().regex(/^\d*$/, { message: "Paid amount must be numeric" }).optional(),
     emailAddress: z.string().optional(),
-    subject: z.string().min(2, { message: "Subject is required." }),
+    subject: z.string().nonempty({ message: "Required" }),
     date: z.date().optional(),
     caseStatus: z.enum(["Pending", "Resolved", "InProgress"]),
     priority: z.enum(["High", "Medium", "Low"]),
@@ -98,20 +98,20 @@ export default function ComplaintTable() {
                 console.error('Unexpected response format:', response.data);
                 throw new Error('Invalid response format');
             }
-    
+
             if (!Array.isArray(complaintsData)) {
                 complaintsData = [];
             }
-    
-            const sortedComplaints = [...complaintsData].sort((a, b) => 
+
+            const sortedComplaints = [...complaintsData].sort((a, b) =>
                 new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
             );
-    
+
             const complaintsWithKeys = sortedComplaints.map((complaint: Complaint) => ({
                 ...complaint,
                 key: complaint._id || generateUniqueId()
             }));
-    
+
             setComplaints(complaintsWithKeys);
             setError(null);
         } catch (error) {
@@ -144,7 +144,9 @@ export default function ComplaintTable() {
 
     const handleSortChange = (column: string) => {
         setSortDescriptor((prevState) => {
+            // Check if the column being clicked is the current sorted column
             if (prevState.column === column) {
+                // Toggle direction if the same column is clicked again
                 return {
                     column,
                     direction: prevState.direction === "ascending" ? "descending" : "ascending",
@@ -159,6 +161,8 @@ export default function ComplaintTable() {
         });
     };
 
+
+    // Form setup
     const form = useForm<z.infer<typeof complaintSchema>>({
         resolver: zodResolver(complaintSchema),
         defaultValues: {
@@ -203,6 +207,8 @@ export default function ComplaintTable() {
                 );
             });
         }
+
+
 
         return filteredComplaints;
     }, [complaints, filterValue, statusFilter]);
@@ -568,11 +574,11 @@ export default function ComplaintTable() {
                 if (!open) {
                     setIsEditOpen(false);
                 }
-            }}>                
+            }}>
                 <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4"
-                onInteractOutside={(e) => {
-                    e.preventDefault();
-                }}
+                    onInteractOutside={(e) => {
+                        e.preventDefault();
+                    }}
                 >
                     <DialogHeader>
                         <DialogTitle>Update Complaint</DialogTitle>
@@ -756,10 +762,10 @@ export default function ComplaintTable() {
             </Dialog>
 
             <Dialog open={isDeleteDialogOpen} onOpenChange={(open) => {
-                    if (!open) {
-                        setIsDeleteDialogOpen(false);
-                    }
-                }}>
+                if (!open) {
+                    setIsDeleteDialogOpen(false);
+                }
+            }}>
                 <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]"
                     onInteractOutside={(e) => {
                         e.preventDefault();

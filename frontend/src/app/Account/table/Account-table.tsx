@@ -22,7 +22,7 @@ interface Account {
     accountType: string;
     IFSCCode: string;
     UpiId: string;
-    createdAt: string; 
+    createdAt: string;
 }
 
 const generateUniqueId = () => {
@@ -31,7 +31,7 @@ const generateUniqueId = () => {
 
 const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    return date.toISOString().split("T")[0]; 
+    return date.toISOString().split("T")[0];
 };
 
 const columns = [
@@ -42,15 +42,16 @@ const columns = [
     { name: "Account Type", uid: "accountType", sortable: true, width: "120px" },
     { name: "UPI ID", uid: "UpiId", sortable: true, width: "100px" },
     { name: "Action", uid: "actions", sortable: true, width: "100px" },
+
 ];
 const INITIAL_VISIBLE_COLUMNS = ["accountHolderName", "accountNumber", "bankName", "accountType", "IFSCCode", "UpiId", "actions"];
 
 const accountSchema = z.object({
-    bankName: z.string().min(2, { message: "Bank name is required." }),
-    IFSCCode: z.string().min(2, { message: "Bank IFSC code is required." }),
-    accountHolderName: z.string().min(2, { message: "Bank account holder name is required." }),
-    accountNumber: z.string().min(2, { message: "Bank account number is required." }),
-    accountType: z.enum(["Current", "Savings", "Other"], { message: "Account type is required." }),
+    bankName: z.string().nonempty({ message: "Required" }),
+    IFSCCode: z.string().nonempty({ message: "Required" }),
+    accountHolderName: z.string().nonempty({ message: "Required" }),
+    accountNumber: z.string().nonempty({ message: "Required" }),
+    accountType: z.enum(["Current", "Savings", "Other"], { message: "Required" }),
     UpiId: z.string().optional(),
 });
 
@@ -66,7 +67,7 @@ export default function AccountTable() {
             const response = await axios.get(
                 `http://localhost:8000/api/v1/account/getAllAccounts`
             );
-    
+
             let accountsData;
             if (typeof response.data === 'object' && 'data' in response.data) {
                 accountsData = response.data.data;
@@ -76,20 +77,20 @@ export default function AccountTable() {
                 console.error('Unexpected response format:', response.data);
                 throw new Error('Invalid response format');
             }
-    
+
             if (!Array.isArray(accountsData)) {
                 accountsData = [];
             }
-    
-            const sortedAccounts = [...accountsData].sort((a, b) => 
+
+            const sortedAccounts = [...accountsData].sort((a, b) =>
                 new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
             );
-    
+
             const accountsWithKeys = sortedAccounts.map((account: Account) => ({
                 ...account,
                 key: account._id || generateUniqueId()
             }));
-    
+
             setLeads(accountsWithKeys);
             setError(null);
         } catch (error) {
@@ -114,7 +115,7 @@ export default function AccountTable() {
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [sortDescriptor, setSortDescriptor] = useState({
         column: "createdAt",
-        direction: "ascending",
+        direction: "descending",
     });
     const [page, setPage] = useState(1);
 
@@ -135,7 +136,9 @@ export default function AccountTable() {
             }
         });
     };
-    
+
+
+    // Form setup
     const form = useForm<z.infer<typeof accountSchema>>({
         resolver: zodResolver(accountSchema),
         defaultValues: {
@@ -195,14 +198,15 @@ export default function AccountTable() {
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
-        return [...items];
     }, [sortDescriptor, items]);
 
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
 
+    // Function to handle edit button click
     const handleEditClick = (account: Account) => {
         setSelectedAccount(account);
+        // Pre-fill the form with lead data
         form.reset({
             _id: account._id,
             accountHolderName: account.accountHolderName,
@@ -215,6 +219,8 @@ export default function AccountTable() {
         setIsEditOpen(true);
     };
 
+
+    // Function to handle delete button click
     const handleDeleteClick = (account: Account) => {
         setSelectedAccount(account);
         setIsDeleteDialogOpen(true);
@@ -295,12 +301,15 @@ export default function AccountTable() {
     const renderCell = React.useCallback((account: Account, columnKey: string) => {
         const cellValue = account[columnKey as keyof Account];
 
+        // Format dates if the column is "date" or "endDate"
         if ((columnKey === "date" || columnKey === "endDate") && cellValue) {
             return formatDate(cellValue);
         }
+        // Render note column with a fallback message if there's no note
         if (columnKey === "UpiId") {
             return cellValue || "N/A";
         }
+        // Render actions column with edit and delete buttons
         if (columnKey === "actions") {
             return (
                 <div className="relative flex items-center gap-2">
@@ -326,6 +335,7 @@ export default function AccountTable() {
 
         return cellValue;
     }, []);
+
 
     const onNextPage = React.useCallback(() => {
         if (page < pages) {
@@ -497,6 +507,7 @@ export default function AccountTable() {
                                 classNames={{ wrapper: "max-h-[382px] overflow-y-auto" }}
                                 topContent={topContent}
                                 topContentPlacement="outside"
+                                sortDescriptor={sortDescriptor}
                                 onSelectionChange={setSelectedKeys}
                                 onSortChange={setSortDescriptor}
                             >
@@ -533,10 +544,10 @@ export default function AccountTable() {
                     setIsEditOpen(false);
                 }
             }}>
-                <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4" 
-                onInteractOutside={(e) => {
-                    e.preventDefault();
-                }}>
+                <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4"
+                    onInteractOutside={(e) => {
+                        e.preventDefault();
+                    }}>
                     <DialogHeader>
                         <DialogTitle>Update Account</DialogTitle>
                     </DialogHeader>
@@ -651,10 +662,10 @@ export default function AccountTable() {
             </Dialog>
 
             <Dialog open={isDeleteDialogOpen} onOpenChange={(open) => {
-                    if (!open) {
-                        setIsDeleteDialogOpen(false);
-                    }
-                }}>
+                if (!open) {
+                    setIsDeleteDialogOpen(false);
+                }
+            }}>
                 <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]"
                     onInteractOutside={(e) => {
                         e.preventDefault();

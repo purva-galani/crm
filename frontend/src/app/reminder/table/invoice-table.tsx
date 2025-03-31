@@ -36,32 +36,29 @@ interface Invoice {
     totalWithGst: number;
     paidAmount: number;
     remainingAmount: number;
-    createdAt: string; 
+    createdAt: string;
 }
 
 export const invoiceSchema = z.object({
-    companyName: z.string().min(2, { message: "Company name is required." }),
-    customerName: z.string().min(2, { message: "Customer name must be at least 2 characters." }),
-    contactNumber: z.string().min(10, { message: "Contact number is required." }),
-    emailAddress: z.string().email({ message: "Invalid email address" }),
-    address: z.string().min(2, { message: "Address is required." }),
-    gstNumber: z.string().min(1, { message: "GST number is required." }),
-    productName: z.string().min(2, { message: "Product name is required." }),
-    amount: z.coerce.number().positive({ message: "Amount must be positive." }),
-    discount: z.coerce.number().min(0).default(0),
-    gstRate: z.coerce.number().min(0).default(0),
-    status: z.enum(["Unpaid", "Paid", "Pending"]).default("Unpaid"),
-    date: z.string().refine((val) => !isNaN(Date.parse(val)), {
-        message: "Invalid date",
-    }).transform((val) => new Date(val)),  
-
-    endDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
-        message: "Invalid date",
-    }).transform((val) => new Date(val)),  
-    totalWithoutGst: z.coerce.number().min(0).default(0),
-    totalWithGst: z.coerce.number().min(0).default(0),
-    paidAmount: z.coerce.number().min(0).default(0),
-    remainingAmount: z.coerce.number().min(0).default(0)
+    companyName: z.string().nonempty({ message: "Required" }),
+    customerName: z.string().nonempty({ message: "Required" }),
+    contactNumber: z
+        .string()
+        .regex(/^\d*$/, { message: "Contact number must be numeric" })
+        .optional(),
+    emailAddress: z.string().optional(),
+    address: z.string().optional(),
+    gstNumber: z.string().optional(),
+    productName: z.string().nonempty({ message: "Required" }),
+    amount: z.number().positive({ message: "Required" }),
+    discount: z.number().optional(),
+    gstRate: z.number().optional(),
+    status: z.enum(["Paid", "Unpaid"]),
+    date: z.date().refine((val) => !isNaN(val.getTime()), { message: "Required" }),
+    paidAmount: z.number().optional(),
+    remainingAmount: z.number().optional(),
+    totalWithoutGst: z.number().optional(),
+    totalWithGst: z.number().optional(),
 });
 
 const generateUniqueId = () => {
@@ -69,10 +66,10 @@ const generateUniqueId = () => {
 };
 
 const formatDate = (date: any) => {
-    if (!date) return "N/A";
+    if (!date) return "N/A"; // Handle undefined/null values gracefully
     const parsedDate = new Date(date);
-    if (isNaN(parsedDate.getTime())) return "Invalid Date"; 
-    return parsedDate.toLocaleDateString("en-GB"); 
+    if (isNaN(parsedDate.getTime())) return "Invalid Date"; // Handle invalid dates
+    return parsedDate.toLocaleDateString("en-GB"); // Format: DD/MM/YYYY
 };
 
 const columns = [
@@ -97,6 +94,7 @@ const columns = [
     { name: "Paid Amount", uid: "paidAmount", sortable: true },
     { name: "Remaining Amount", uid: "remainingAmount", sortable: true },
     { name: "Status", uid: "status", sortable: true },
+    // { name: "Action", uid: "actions", sortable: true }
 ];
 
 const INITIAL_VISIBLE_COLUMNS = ["companyName", "customerName", "contactNumber", "emailAddress", "address", "gstNumber", "productName", "amount", "discount", "gstRate", "status", "date", "endDate", "totalWithoutGst", "totalWithGst", "paidAmount", "remainingAmount"];
@@ -119,44 +117,45 @@ export default function InvoiceTable() {
                 "http://localhost:8000/api/v1/invoice/getUnpaidInvoices"
             );
             let invoicesData;
-                if (typeof response.data === 'object' && 'data' in response.data) {
-                    invoicesData = response.data.data;
-                } else if (Array.isArray(response.data)) {
-                    invoicesData = response.data;
-                } else {
-                    console.error('Unexpected response format:', response.data);
-                    throw new Error('Invalid response format');
-                }
-        
-                if (!Array.isArray(invoicesData)) {
-                    invoicesData = [];
-                }
-        
-                const sortedInvoices = [...invoicesData].sort((a, b) => 
-                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-                );
-        
-                const invoicesWithKeys = sortedInvoices.map((invoice: Invoice) => ({
-                    ...invoice,
-                    key: invoice._id || generateUniqueId()
-                }));
-        
-                setInvoices(invoicesWithKeys);
-                setError(null);
-            } catch (error) {
-                console.error("Error fetching invoices:", error);
-                if (axios.isAxiosError(error)) {
-                    setError(`Failed to fetch invoices: ${error.response?.data?.message || error.message}`);
-                } else {
-                    setError("Failed to fetch invoice.");
-                }
-                setInvoices([]);
+            if (typeof response.data === 'object' && 'data' in response.data) {
+                invoicesData = response.data.data;
+            } else if (Array.isArray(response.data)) {
+                invoicesData = response.data;
+            } else {
+                console.error('Unexpected response format:', response.data);
+                throw new Error('Invalid response format');
+            }
+
+            if (!Array.isArray(invoicesData)) {
+                invoicesData = [];
+            }
+
+            const sortedInvoices = [...invoicesData].sort((a, b) =>
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+
+            const invoicesWithKeys = sortedInvoices.map((invoice: Invoice) => ({
+                ...invoice,
+                key: invoice._id || generateUniqueId()
+            }));
+
+            setInvoices(invoicesWithKeys);
+            setError(null);
+        } catch (error) {
+            console.error("Error fetching invoices:", error);
+            if (axios.isAxiosError(error)) {
+                setError(`Failed to fetch invoices: ${error.response?.data?.message || error.message}`);
+            } else {
+                setError("Failed to fetch invoice.");
+            }
+            setInvoices([]);
         }
     };
 
     useEffect(() => {
         fetchInvoices();
     }, []);
+
 
     const [isAddNewOpen, setIsAddNewOpen] = useState(false);
     const [filterValue, setFilterValue] = useState("");
@@ -448,11 +447,15 @@ export default function InvoiceTable() {
                             onClear={() => setFilterValue("")}
                         />
                     </div>
-                    <div className="flex gap-3">
+                    <div className="flex flex-col sm:flex-row sm:justify-end gap-3 w-full">
                         <Dropdown>
-                            <DropdownTrigger className="flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="default" className="px-3 py-2 text-sm sm:text-base">
-                                    Hide Column
+                            <DropdownTrigger className="w-full sm:w-auto">
+                                <Button
+                                    endContent={<ChevronDownIcon className="text-small" />}
+                                    variant="default"
+                                    className="px-3 py-2 text-sm sm:text-base w-full sm:w-auto flex items-center justify-between"
+                                >
+                                    Hide Columns
                                 </Button>
                             </DropdownTrigger>
                             <DropdownMenu
@@ -465,17 +468,13 @@ export default function InvoiceTable() {
                                     const newKeys = new Set<string>(Array.from(keys as Iterable<string>));
                                     setVisibleColumns(newKeys);
                                 }}
-                                style={{
-                                    backgroundColor: "#f0f0f0",
-                                    color: "#000000",
-                                    height: "400px",
-                                    overflowY: "scroll",
-                                    scrollbarWidth: "none",
-                                    msOverflowStyle: "none"
-                                }}
+                                className="min-w-[180px] sm:min-w-[220px] max-h-96 overflow-auto rounded-lg shadow-lg p-2 bg-white border border-gray-300 hide-scrollbar"
                             >
                                 {columns.map((column) => (
-                                    <DropdownItem key={column.uid} className="capitalize" style={{ color: "#000000" }}>
+                                    <DropdownItem
+                                        key={column.uid}
+                                        className="capitalize px-4 py-2 rounded-md text-gray-800 hover:bg-gray-200 transition-all"
+                                    >
                                         {column.name}
                                     </DropdownItem>
                                 ))}
@@ -580,7 +579,7 @@ export default function InvoiceTable() {
                     <div className="lg:col-span-12">
                         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
                             <h1 className="text-3xl font-bold mb-4 mt-4 text-center">Reminder Record</h1>
-                            <h1 className="text-1xl mb-4 mt-4 text-center">Only unpaid data</h1>
+                            <h1 className="text-1xl mb-4 mt-4 text-center">Check your client / customer's due payment</h1>
                             <Table
                                 isHeaderSticky
                                 aria-label="Leads table with custom cells, pagination and sorting"

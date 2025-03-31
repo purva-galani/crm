@@ -335,7 +335,7 @@ body {
 
 @media (min-width: 1025px) {
   .notification-panel {
-    width: 24rem; 
+    width: 24rem; /* 96 in Tailwind */
     height: 100%;
   }
 }

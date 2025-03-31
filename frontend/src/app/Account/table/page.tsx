@@ -9,10 +9,10 @@ import {
 import { AppSidebar } from "@/components/app-sidebar"
 import { Separator } from "@/components/ui/separator"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
-// import { ModeToggle } from "@/components/ModeToggle"
+import { ModeToggle } from "@/components/ModeToggle"
 import SearchBar from '@/components/globalSearch';
 import Notification from '@/components/notification';
-import { Calendar1 } from "lucide-react"
+import { Calendar1, Mail } from "lucide-react"
 
 export default function CertificatePage() {
     return (
@@ -47,6 +47,11 @@ export default function CertificatePage() {
                         <div  >
                             <SearchBar />
                         </div>
+                        <a href="/email">
+                            <div>
+                                <Mail />
+                            </div>
+                        </a>
                         <a href="/calendar">
                             <div>
                                 <Calendar1 />

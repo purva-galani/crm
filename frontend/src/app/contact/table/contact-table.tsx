@@ -27,7 +27,7 @@ interface Contact {
     address: string;
     gstNumber: string;
     description: string;
-    createdAt: string; 
+    createdAt: string;
 }
 
 const generateUniqueId = () => {
@@ -54,15 +54,15 @@ const columns = [
 const INITIAL_VISIBLE_COLUMNS = ["companyName", "customerName", "contactNumber", "emailAddress", "address", "gstNumber", "description", "actions"];
 
 const contactSchema = z.object({
-    companyName: z.string().min(2, { message: "Company name is required." }),
-    customerName: z.string().min(2, { message: "Customer name is required." }),
+    companyName: z.string().nonempty({ message: "Required" }),
+    customerName: z.string().nonempty({ message: "Required" }),
     contactNumber: z
         .string()
         .regex(/^\d*$/, { message: "Contact number must be numeric" })
-        .nonempty({ message: "Contact number is required" }),
-    emailAddress: z.string().email({ message: "Invalid email address." }),
-    address: z.string().min(2, { message: "Company address is required." }),
-    gstNumber: z.string().min(1, { message: "GST number is required." }),
+        .nonempty({ message: "Required" }),
+    emailAddress: z.string().email({ message: "Required" }),
+    address: z.string().nonempty({ message: "Required" }),
+    gstNumber: z.string().nonempty({ message: "Required" }),
     description: z.string().optional(),
 });
 
@@ -102,7 +102,7 @@ export default function ContactTable() {
                 TaskData = [];
             }
 
-            const sortedContacts = [...TaskData].sort((a, b) => 
+            const sortedContacts = [...TaskData].sort((a, b) =>
                 new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
             );
 
@@ -112,7 +112,7 @@ export default function ContactTable() {
             }));
 
             setContact(ContactWithKeys);
-            setError(null); 
+            setError(null);
         } catch (error) {
             console.error("Error fetching Contacts:", error);
             if (axios.isAxiosError(error)) {
@@ -120,7 +120,7 @@ export default function ContactTable() {
             } else {
                 setError("Failed to fetch Contacts.");
             }
-            setContact([]); 
+            setContact([]);
         }
     };
 
@@ -135,7 +135,7 @@ export default function ContactTable() {
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [sortDescriptor, setSortDescriptor] = useState({
         column: "createdAt",
-        direction: "ascending",
+        direction: "descending",
     });
     const [page, setPage] = useState(1);
 
@@ -559,12 +559,12 @@ export default function ContactTable() {
                 </div>
             </div>
 
-                <Dialog open={isEditOpen} onOpenChange={(open) => {
-                    if (!open) {
-                        setIsEditOpen(false);
-                        }
-                }}>                
-                    <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4"
+            <Dialog open={isEditOpen} onOpenChange={(open) => {
+                if (!open) {
+                    setIsEditOpen(false);
+                }
+            }}>
+                <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4"
                     onInteractOutside={(e) => {
                         e.preventDefault();
                     }}>
@@ -695,10 +695,10 @@ export default function ContactTable() {
             </Dialog>
 
             <Dialog open={isDeleteDialogOpen} onOpenChange={(open) => {
-                    if (!open) {
-                        setIsDeleteDialogOpen(false);
-                    }
-                }}>
+                if (!open) {
+                    setIsDeleteDialogOpen(false);
+                }
+            }}>
                 <DialogContent className="fixed left-1/2 top-[7rem] transform -translate-x-1/2 z-[9999] w-full max-w-md bg-white shadow-lg rounded-lg p-6 sm:max-w-sm sm:p-4 xs:max-w-[90%] xs:p-3 xs:top-[5rem]"
                     onInteractOutside={(e) => {
                         e.preventDefault();
