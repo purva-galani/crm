@@ -60,11 +60,7 @@ export default function CertificatePage() {
                     </div>
                 </header>
                 <div className="container mx-auto py-10 px-4 sm:px-6 lg:px-8 pt-15">
-                    <Card className="max-w-6xl mx-auto ">
-                        <CardHeader>
-                            <CardTitle className="text-3xl font-bold text-center">Lead</CardTitle>
-                            <h1 className="text-1xl mb-4 mt-4 text-center">Manage and track your lead effectively</h1>
-                        </CardHeader>
+                    <Card className="max-w-6xl mx-auto border-none shadow-none">
                         <CardContent>
                             <CardLineChart />
                         </CardContent>

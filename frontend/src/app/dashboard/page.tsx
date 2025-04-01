@@ -2057,8 +2057,8 @@ export default function Page() {
             <h1 className="text-amber-500 font-bold mb-8 mt-4 text-xl text-center">S P R I E R S</h1>
             <Grid container rowSpacing={1} columnSpacing={{ xs: 1, sm: 2, md: 3 }}>
               {/* Chart Sections */}
-              <Grid item xs={12} md={6} lg={4} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
+              <Grid item xs={12} md={6} lg={4} className="pb-4 ">
+                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl border border-gray-100">
                   <FormControl
                     fullWidth
                     sx={{
@@ -2098,7 +2098,7 @@ export default function Page() {
               </Grid>
 
               <Grid item xs={12} md={6} lg={4} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
+                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl border border-gray-100">
                   <FormControl
                     fullWidth
                     sx={{
@@ -2138,7 +2138,7 @@ export default function Page() {
               </Grid>
 
               <Grid item xs={12} md={6} lg={4} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl">
+                <Item className="bg-white shadow-lg rounded-xl p-4 sm:p-6 transition-all duration-300 hover:shadow-xl border border-gray-100">
                   <FormControl
                     fullWidth
                     sx={{
@@ -2179,7 +2179,7 @@ export default function Page() {
 
               {/* Lead Record Section */}
               <Grid item xs={12} md={6} lg={6} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-6">
+                <Item className="bg-white shadow-lg rounded-xl p-6 border border-gray-100">
                   <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Lead Record</h1>
                   <div className="flex flex-wrap justify-between items-center gap-3 ">
                     <Input
@@ -2232,7 +2232,7 @@ export default function Page() {
               </Grid>
 
               <Grid item xs={12} md={6} lg={6} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-6">
+                <Item className="bg-white shadow-lg rounded-xl p-6 border border-gray-100">
                   <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Deal Record</h1>
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <Input
@@ -2285,7 +2285,7 @@ export default function Page() {
               </Grid>
 
               <Grid item xs={12} md={6} lg={6} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-6">
+                <Item className="bg-white shadow-lg rounded-xl p-6 border border-gray-100">
                   <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Invoice Record</h1>
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <Input
@@ -2338,7 +2338,7 @@ export default function Page() {
               </Grid>
 
               <Grid item xs={12} md={6} lg={6} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-6">
+                <Item className="bg-white shadow-lg rounded-xl p-6 border border-gray-100">
                   <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Reminder Record</h1>
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <Input
@@ -2391,7 +2391,7 @@ export default function Page() {
               </Grid>
 
               <Grid item xs={12} md={6} lg={6} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-6">
+                <Item className="bg-white shadow-lg rounded-xl p-6 border border-gray-100">
                   <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Task Record</h1>
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <Input
@@ -2445,7 +2445,7 @@ export default function Page() {
               </Grid>
 
               <Grid item xs={12} md={6} lg={6} className="pb-4">
-                <Item className="bg-white shadow-lg rounded-xl p-6">
+                <Item className="bg-white shadow-lg rounded-xl p-6 border border-gray-100">
                   <h1 className="text-2xl font-semibold mb-4 mt-4 text-center">Event or Meeting Record</h1>
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <Input

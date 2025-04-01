@@ -111,7 +111,9 @@ export default function CardChart() {
   }, [chartData, selectedChartType]);
 
   return (
-    <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-blueGray-700">
+  <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded-lg bg-blueGray-700 border border-gray-150">
+    <h1 className="text-3xl font-bold mb-1 mt-6 text-center">Deal Manager</h1>
+    <h1 className="text-1xl mb-6 text-center">Manage and track your deals effectively.</h1>
       <div className="rounded-t mb-0 px-4 py-3 bg-transparent">
         <div className="flex flex-wrap items-center justify-between">
           <div className="relative w-full max-w-full flex-grow flex-1">
