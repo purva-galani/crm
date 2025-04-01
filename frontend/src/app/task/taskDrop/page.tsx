@@ -110,14 +110,6 @@ export default function TaskBoard() {
     }
   };
 
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');  // Ensure two digits for day
-    const month = String(date.getMonth() + 1).padStart(2, '0');  // Get month and ensure two digits
-    const year = date.getFullYear();  // Get the full year
-    return `${day}/${month}/${year}`;  // Returns "dd-mm-yyyy"
-  };
-
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -209,7 +201,7 @@ export default function TaskBoard() {
                   onDragLeave={() => setDraggedOver(null)}
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className={`text-sm font-medium px-3 py-1 rounded-full ${statusColors[status]}`}>
+                  <h3 className={`text-sm font-medium px-3 py-1 rounded-full ${statusColors[status as keyof typeof statusColors]}`}>
                       {status}
                     </h3>
                     <span className="text-sm text-muted-foreground">
@@ -240,7 +232,7 @@ export default function TaskBoard() {
                               {task.name}
                             </p>
                             <p className="text-sm font-semibold mt-2">
-                              Due: {formatDate(task.endDate)}
+                              Due: {new Date(task.endDate).toLocaleDateString("en-GB")}
                             </p>
                           </CardContent>
                         </Card>
@@ -293,11 +285,11 @@ export default function TaskBoard() {
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Start Date</h3>
-                    <p>{formatDate(selectedTask.date)}</p>
+                    <p>{new Date(selectedTask.date).toLocaleDateString("en-GB")}</p>
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Due Date</h3>
-                    <p>{formatDate(selectedTask.endDate)}</p>
+                    <p>{new Date(selectedTask.endDate).toLocaleDateString("en-GB")}</p>
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Priority</h3>

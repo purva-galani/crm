@@ -97,7 +97,7 @@ export default function CardChart() {
               font: { size: 14 },
             },
             ticks: { color: "black" },
-            grid: { display: true, color: "rgba(200, 200, 200, 0.3)" }, // Y-axis grid
+            grid: { display: true, color: "rgba(200, 200, 200, 0.3)" }, 
           },
         },
       },

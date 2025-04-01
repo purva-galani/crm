@@ -117,14 +117,6 @@ export default function LeadBoard() {
     }
   };
 
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');  // Ensure two digits for day
-    const month = String(date.getMonth() + 1).padStart(2, '0');  // Get month and ensure two digits
-    const year = date.getFullYear();  // Get the full year
-    return `${day}/${month}/${year}`;  // Returns "dd-mm-yyyy"
-  };
-
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
@@ -224,7 +216,7 @@ export default function LeadBoard() {
                   onDragLeave={() => setDraggedOver(null)}
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className={`text-sm font-medium px-3 py-1 rounded-full ${statusColors[status]}`}>
+                  <h3 className={`text-sm font-medium px-3 py-1 rounded-full ${statusColors[status as keyof typeof statusColors]}`}>
                       {status}
                     </h3>
                     <span className="text-sm text-muted-foreground">
@@ -308,11 +300,11 @@ export default function LeadBoard() {
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Start Date</h3>
-                    <p>{formatDate(selectedLead.date)}</p>
+                    <p>{new Date(selectedLead.date).toLocaleDateString("en-GB")}</p>
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">End Date</h3>
-                    <p>{formatDate(selectedLead.endDate)}</p>
+                    <p>{new Date(selectedLead.endDate).toLocaleDateString("en-GB")}</p>
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Contact</h3>

@@ -1,281 +1,651 @@
 "use client";
-import React, { useEffect, useState } from "react";
-import { Card, CardBody, CardFooter } from "@heroui/react";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
-import { MdCancel } from "react-icons/md";
-import { AppSidebar } from "@/components/app-sidebar";
-import { Separator } from "@/components/ui/separator";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import { ModeToggle } from "@/components/ModeToggle";
-import { Meteors } from "@/components/ui/meteors";
-import SearchBar from '@/components/globalSearch';
-import Notification from '@/components/notification';
-import Task from "../form";
-import { Calendar1, Mail } from "lucide-react";
 
-interface Task {
+import axios from "axios";
+import Link from "next/link";
+import { Loader2 } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Progress } from "@/components/ui/progress";
+import { ChevronsUpDown, LogOut, Cloud, Trash2 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { z } from "zod";
+
+interface Owner {
   _id: string;
-  subject: string;
-  relatedTo: string;
-  lastReminder: string;
-  name: string;
-  assigned: string;
-  date: string;
-  endDate: string;
-  status: "Pending" | "In Progress" | "Resolved";
-  isActive: boolean;
+  logo?: string;
+  companyName: string;
+  ownerName: string;
+  contactNumber: string;
+  emailAddress: string;
+  website?: string;
+  businessRegistration?: string;
+  companyType?: string;
+  employeeSize?: string;
+  panNumber?: string;
+  documentType?: string;
+  documentNumber?: string;
+  gstNumber?: string;
+  udhayamAadhar?: string;
+  stateCertificate?: string;
+  incorporationCertificate?: string;
 }
 
-const getAllTasks = async (): Promise<Task[]> => {
-  try {
-    const response = await fetch("http://localhost:8000/api/v1/task/getAllTasks");
-    const data = await response.json();
-    if (data.success) return data.data;
-    throw new Error(data.message);
-  } catch (error) {
-    console.error("Error fetching tasks:", error);
-    throw new Error("Failed to fetch tasks");
-  }
-};
+export function NavUser() {
+  const { isMobile } = useSidebar();
+  const [open, setOpen] = useState(false);
+  const [owners, setOwners] = useState<Owner[]>([]);
+  const [filteredOwners, setFilteredOwners] = useState<Owner[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const [editOwner, setEditOwner] = useState<Owner | null>(null);
+  const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [dialogKey, setDialogKey] = useState(0);
+  const storageValue = 33;
 
-export default function App() {
-  const [error, setError] = useState("");
-  const [draggedOver, setDraggedOver] = useState<string | null>(null);
-  const [groupedTasks, setGroupedTasks] = useState<Record<string, Task[]>>({});
-  const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const formSchema = z.object({
+    companyName: z.string().nonempty({ message: "Required" }),
+    ownerName: z.string().nonempty({ message: "Required" }),
+    contactNumber: z
+      .string()
+      .regex(/^\d*$/, { message: "Contact number must be numeric" })
+      .nonempty({ message: "Required" }),
+    companyType: z.string().nonempty({ message: "Required" }),
+    businessRegistration: z.string().nonempty({ message: "Required" }),
+    employeeSize: z.string().nonempty({ message: "Required" }),
+    panNumber: z.string().nonempty({ message: "Required" }),
+    gstNumber: z.string().optional(),
+    website: z.string().optional(),
+    documentType: z.string().nonempty({ message: "Required" }),
+    documentNumber: z.string().nonempty({ message: "Required" }),
+    logo: z.instanceof(File)
+      .refine(file => file.size <= 5 * 1024 * 1024, {
+        message: "Logo must be less than 5MB.",
+      })
+      .refine(file => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type), {
+        message: "Only .jpg, .png, and .webp formats are supported.",
+      })
+      .optional(),
+  });
 
-  const handleTaskClick = (task: Task) => {
-    setSelectedTask(task);
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setSelectedTask(null);
-  };
+  const form = useForm<Owner>({
+    defaultValues: {
+      companyName: '',
+      ownerName: '',
+      contactNumber: '',
+      emailAddress: '',
+      website: '',
+      businessRegistration: '',
+      companyType: '',
+      employeeSize: '',
+      panNumber: '',
+      documentType: '',
+      documentNumber: '',
+      gstNumber: '',
+      udhayamAadhar: '',
+      stateCertificate: '',
+      incorporationCertificate: '',
+    },
+  });
 
   useEffect(() => {
-    const fetchTasks = async () => {
+    const fetchOwners = async () => {
       try {
-        const fetchedTasks = await getAllTasks();
-        groupTasksByStatus(fetchedTasks);
-      } catch (error) {
-        if (error instanceof Error) {
-          setError(error.message);
-        } else {
-          setError("An unknown error occurred");
+        setLoading(true);
+        const response = await axios.get("http://localhost:8000/api/v1/owner/getAllOwners");
+        setOwners(response.data.data);
+        const emailFromStorage = typeof window !== "undefined" ? localStorage.getItem("userEmail") : null;
+        if (emailFromStorage) {
+          const filtered = response.data.data.filter((owner: Owner) => owner.emailAddress === emailFromStorage);
+          setFilteredOwners(filtered);
         }
-      };
-    }
-    fetchTasks();
+      } catch (err) {
+        setError("Failed to fetch owners.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchOwners();
   }, []);
 
-  const groupTasksByStatus = (tasks: Task[]) => {
-    const grouped = tasks.reduce((acc, task) => {
-      if (!acc[task.status]) acc[task.status] = [];
-      acc[task.status].push(task);
-      return acc;
-    }, {} as Record<string, Task[]>);
-    setGroupedTasks(grouped);
+  const handleEditClick = (owner: Owner) => {
+    setEditOwner(owner);
+    setIsEditing(true);
+    setOpen(false);
+    form.reset(owner);
   };
 
-
-  const statusColors: Record<string, string> = {
-    Pending: "text-gray-800 border-2 border-black shadow-lg shadow-black/50",
-    InProgress: "text-gray-800 border-2 border-black shadow-lg shadow-black/50",
-    Resolved: "text-gray-800 border-2 border-black shadow-lg shadow-black/50",
-  };
-
-
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');  // Ensure two digits for day
-    const month = String(date.getMonth() + 1).padStart(2, '0');  // Get month and ensure two digits
-    const year = date.getFullYear();  // Get the full year
-    return `${day}/${month}/${year}`;  // Returns "dd-mm-yyyy"
-  };
-
-  const handleDragStart = (e: React.DragEvent, task: Task, fromStatus: string) => {
-    e.dataTransfer.setData("task", JSON.stringify(task));
-    e.dataTransfer.setData("fromStatus", fromStatus);
-    e.dataTransfer.effectAllowed = "move";
-  };
-
-  const handleDrop = async (e: React.DragEvent, toStatus: string) => {
-    e.preventDefault();
-    setDraggedOver(null);
-    const taskData = e.dataTransfer.getData("task");
-    const fromStatus = e.dataTransfer.getData("fromStatus");
-
-    if (!taskData || !fromStatus || fromStatus === toStatus) return;
-
-    const task: Task = JSON.parse(taskData);
-    const updatedTask = { ...task, status: toStatus };
-
-    setGroupedTasks((prev) => ({
-      ...prev,
-      [fromStatus]: prev[fromStatus]?.filter((l) => l._id !== task._id) || [],
-      [toStatus]: [...(prev[toStatus] || []), updatedTask as Task],
-    }));
-
-    try {
-      const response = await fetch("http://localhost:8000/api/v1/task/updateTaskStatus", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskId: task._id, status: toStatus }),
-      });
-      const data = await response.json();
-      if (!data.success) throw new Error("Failed to update task status on server.");
-    } catch (error) {
-      console.error("Error updating status:", error);
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setLogoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
+  const handleDeleteAccount = async () => {
+    const userId = localStorage.getItem("userId");
+    const token = localStorage.getItem("token");
+    const ownerId = currentOwner?._id;
+
+    try {
+      setIsDeleting(true);
+      let ownerDeleted = false;
+      let userDeleted = false;
+      if (ownerId) {
+        const ownerResponse = await axios.delete(`http://localhost:8000/api/v1/owner/deleteOwner/${ownerId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (ownerResponse.status === 200) {
+          ownerDeleted = true;
+        } else {
+          alert(ownerResponse.message || "Error deleting owner account.");
+          return;
+        }
+      }
+
+      if (userId) {
+        const userResponse = await fetch("http://localhost:8000/api/v1/user/delete-account", {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ userId }),
+        });
+        const userResult = await userResponse.json();
+        if (userResponse.ok && userResult.success) {
+          userDeleted = true;
+        } else {
+          alert(userResult.message || "Error deleting user account.");
+          return;
+        }
+      }
+
+      if (ownerDeleted || userDeleted) {
+        localStorage.clear();
+        router.push("/");
+      } else {
+        alert("Failed to delete the account.");
+      }
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      alert("An error occurred while deleting your account.");
+    } finally {
+      setIsDeleting(false);
+      setDeleteModalOpen(false);
+    }
+  };
+
+  const onSubmit = async (data: Owner) => {
+    setIsSubmitting(true);
+    try {
+      const formData = new FormData();
+      Object.keys(data).forEach((key) => {
+        if (key !== 'logo') {
+          const value = data[key as keyof Owner];
+          if (value !== undefined && value !== null) {
+            formData.append(key, value as string);
+          }
+        }
+      });
+
+      if (logoPreview && logoPreview.startsWith('data:image')) {
+        const blob = await fetch(logoPreview).then((res) => res.blob());
+        formData.append('logo', blob, 'logo.png');
+      }
+
+      for (const [key, value] of formData.entries()) {
+        console.log(key, value);
+      }
+
+      await axios.put(`http://localhost:8000/api/v1/owner/updateOwner/${editOwner?._id}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      setIsEditing(false);
+      setEditOwner(null);
+      const response = await axios.get("http://localhost:8000/api/v1/owner/getAllOwners");
+      setOwners(response.data.data);
+      setFilteredOwners(
+        response.data.data.filter((owner: { emailAddress: string | null }) => owner.emailAddress === localStorage.getItem("userEmail"))
+      );
+    } catch (error) {
+      console.error("Failed to update owner:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (loading) return <div>Loading...</div>;
+  const currentOwner = filteredOwners[0];
+
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 border-b">
-          <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
-            <Breadcrumb>
-              <BreadcrumbList className="flex items-center space-x-2">
-
-                <BreadcrumbItem className="hidden sm:block md:block">
-                  <BreadcrumbLink href="/dashboard">Dashboard</BreadcrumbLink>
-                </BreadcrumbItem>
-
-                <BreadcrumbSeparator className="hidden sm:block md:block" />
-
-                <BreadcrumbItem className="hidden sm:block md:block">
-                  <BreadcrumbLink href="/task/table">Task</BreadcrumbLink>
-                </BreadcrumbItem>
-
-                <BreadcrumbSeparator className="hidden sm:block md:block" />
-                <span className="hidden sm:block md:block">
-                  Drag & Drop
-                </span>
-              </BreadcrumbList>
-            </Breadcrumb>
-          </div>
-          <div className="flex items-center space-x-4 ml-auto mr-4">
-            <div  >
-              <SearchBar />
-            </div>
-            <a href="/email">
-              <div>
-                <Mail />
-              </div>
-            </a>
-            <a href="/calendar">
-              <div>
-                <Calendar1 />
-              </div>
-            </a>
-            <div>
-              <Notification />
-            </div>
-          </div>
-        </header>
-
-        <div className="p-6">
-          {error && <p className="text-red-500 text-center">{error}</p>}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-            {Object.keys(statusColors).map((status) => {
-              const taskStatus = groupedTasks[status] || [];
-
-              return (
-                <div
-                  key={status}
-                  onDrop={(e) => handleDrop(e, status)}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDraggedOver(status);
+    <>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+                <Avatar className="h-8 w-8 rounded-lg">
+                  <AvatarImage
+                    src={currentOwner?.logo ? `http://localhost:8000/uploads/${currentOwner.logo}` : "/default-logo.png"}
+                    alt={currentOwner?.ownerName || "User"}
+                  />
+                  <AvatarFallback className="rounded-lg">
+                    {currentOwner?.ownerName?.charAt(0).toUpperCase() || "U"}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">{currentOwner?.ownerName || "User"}</span>
+                  <span className="truncate text-xs">{currentOwner?.emailAddress || "No Email"}</span>
+                </div>
+                <ChevronsUpDown className="ml-auto size-4" />
+              </SidebarMenuButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg" side={isMobile ? "bottom" : "right"} align="end" sideOffset={4}>
+              <DropdownMenuItem>
+                <LogOut />
+                <Link href="/login">Log out</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDeleteModalOpen(true)} className="text-red-500">
+                <Trash2 className="size-4 mr-2" />
+                <span>Delete Account</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    setTimeout(() => setOpen(true), 100);
                   }}
-                  onDragLeave={() => setDraggedOver(null)}
+                  className="w-full text-left"
+
                 >
-                  <h2 className="text-base font-bold mb-4 p-4 bg-white border border-black rounded text-gray-800 text-center">
-                    {status}
-                  </h2>
-
-                  <div className="p-4 rounded-lg shadow-sm border border-black mb-4">
-                    <p className="text-sm font-semibold text-gray-800">Total Task : {taskStatus.length}</p>
-                  </div>
-
-                  <div className="mt-4 flex flex-col gap-3 min-h-[250px] max-h-[500px] overflow-y-auto">
-                    {taskStatus.length === 0 ? (
-                      <p className="text-center text-gray-500">No task available</p>
-                    ) : (
-                      taskStatus.map((task) => (
-                        <div
-                          key={task._id}
-                          className="p-3 border border-black rounded-lg bg-white shadow-sm cursor-grab"
-                          draggable
-                          onDragStart={(e) => handleDragStart(e, task, status)}
-                          onClick={() => handleTaskClick(task)}
-                        >
-                          <p className="text-sm font-semibold text-black">Subject : {task.subject}</p>
-                          <p className="text-sm font-semibold text-black">Name : {task.name}</p>
-                          <p className="text-sm font-semibold text-black">Task Date : {task.date}</p>
-                          <p className="text-sm font-semibold text-black">Due Date : {task.endDate}</p>
+                  <Dialog key={dialogKey} open={open} onOpenChange={setOpen}>
+                    <DropdownMenuLabel className="p-0 font-normal">
+                      <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                        <Avatar className="h-8 w-8 rounded-lg">
+                          <AvatarImage
+                            src={currentOwner?.logo ? `http://localhost:8000/uploads/${currentOwner.logo}` : "/default-logo.png"}
+                            alt={currentOwner?.ownerName || "User"}
+                          />
+                          <AvatarFallback className="rounded-lg">
+                            {currentOwner?.ownerName?.charAt(0).toUpperCase() || "U"}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="grid flex-1 text-left text-sm leading-tight">
+                          <span className="truncate font-semibold">{currentOwner?.ownerName || "User"}</span>
+                          <span className="truncate text-xs">{currentOwner?.emailAddress || "No Email"}</span>
                         </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                      </div>
+                    </DropdownMenuLabel>
+                  </Dialog>
+                </button>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+
+
+      <Dialog open={isDeleteModalOpen} onOpenChange={(open) => {
+        if (!open) {
+          setDeleteModalOpen(false);
+        }
+      }}>
+        <DialogContent
+          onInteractOutside={(e) => {
+            e.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Confirm Account Deletion</DialogTitle>
+            <DialogDescription>Are you sure you want to delete your account? This action cannot be undone.</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleteModalOpen(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleDeleteAccount} disabled={isDeleting}>
+              {isDeleting ? "Deleting..." : "Delete"}
+            </Button>
           </div>
+        </DialogContent>
+      </Dialog>
 
-          {isModalOpen && selectedTask && (
-            <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-              <div className="w-full max-w-md h-auto relative">
-                <div className="absolute inset-0 h-full w-full bg-gradient-to-r  rounded-full blur-lg scale-90 opacity-50" />
-                <div className="relative bg-white border border-gray-700 rounded-lg p-6 w-[800px] h-700 flex flex-col">
-                  {/* Close Button */}
-                  <div
-                    className="absolute top-3 right-3 h-8 w-8 flex items-center justify-center cursor-pointer"
-                    onClick={closeModal}
-                  >
-                    <MdCancel className="text-gray-500 text-2xl" />
-                  </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4 flex flex-col items-center text-center">
+          <DialogHeader className="w-full flex flex-col items-center text-center">
+            <DialogTitle>Profile Details</DialogTitle>
+            <hr className="my-3 border-gray-300 dark:border-gray-700 w-full" />
+          </DialogHeader>
+          {loading ? (
+            <div className="text-center text-gray-600 dark:text-gray-400 text-lg">Loading...</div>
+          ) : error ? (
+            <div className="text-center text-red-600 text-lg">{error}</div>
+          ) : currentOwner ? (
+            <div className="relative h-full flex flex-col items-center text-center w-full">
+              <div className="w-32 h-32 md:w-44 md:h-44 border border-gray-300 dark:border-gray-700 rounded-full overflow-hidden flex items-center justify-center bg-gray-100 dark:bg-gray-800 mb-4">
+                {currentOwner.logo ? (
+                  <img
+                    src={`http://localhost:8000/uploads/${currentOwner.logo}`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-gray-600 dark:text-gray-400 text-base md:text-lg">No Logo</span>
+                )}
+              </div>
 
-                  {/* Modal Header */}
-                  <h1 className="text-2xl font-bold text-gray-900 text-center mb-6">Task Record</h1>
-                  <Separator className="my-4 border-gray-300" />
-                  {/* Invoice Details */}
-                  <div className="grid grid-cols-2 gap-6 text-gray-700 overflow-y-auto">
-                    {Object.entries(selectedTask)
-                      .filter(([key]) => !["_id", "__v", "isActive", "createdAt", "updatedAt"].includes(key))
-                      .map(([key, value]) => (
-                        <p key={key} className="text-lg">
-                          <strong>{key.charAt(0).toUpperCase() + key.slice(1)}:</strong>{" "}
-                          {["endDate", "lastReminderDate", "date"].includes(key) && value
-                            ? new Date(value).toLocaleDateString("en-GB")
-                            : value || "N/A"}
-                        </p>
-                      ))}
-                  </div>
+              <div className="text-center mb-6">
+                <div className="text-lg md:text-xl font-bold font-serif text-gray-800 dark:text-white">
+                  {currentOwner.ownerName}
+                </div>
+                <div className="text-sm md:text-lg font-medium text-gray-600 dark:text-gray-400">
+                  {currentOwner.emailAddress}
                 </div>
               </div>
+
+              <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-gray-700 dark:text-gray-300 py-4 md:py-6 text-base md:text-sm text-center">
+                <div>
+                  <span className="md:text-2xl text-black">Company Name</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.companyName}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">Owner Name</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.ownerName}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">Contact Number</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.contactNumber}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">Company Type</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.companyType}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">Business Registration</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.businessRegistration}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">Employee Size</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.employeeSize}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">PAN Number</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.panNumber}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">GST Number</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.gstNumber}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">Document Type</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.documentType}</span>
+                </div>
+                <div>
+                  <span className="md:text-2xl text-black">Document Number</span>
+                  <span className="block text-sm md:text-base py-2 px-3 mr-2">{currentOwner.documentNumber || "N/A"}</span>
+                </div>
+                {currentOwner.website && (
+                  <div>
+                    <span className="md:text-2xl text-black">Company Website</span>
+                    <br />
+                    <a
+                      href={currentOwner.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-500 dark:text-blue-400 underline"
+                    >
+                      {currentOwner.website}
+                    </a>
+                  </div>
+                )}
+              </div>
+              <Button type="submit"
+                className="w-full" onClick={() => handleEditClick(currentOwner)}
+              >
+                Update Profile
+              </Button>
             </div>
+          ) : (
+            <div className="text-center text-gray-600 dark:text-gray-400 text-lg">No profile found</div>
           )}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditing} onOpenChange={setIsEditing}>
+        <DialogContent className="sm:max-w-[700px] max-h-[80vh] sm:max-h-[700px] overflow-auto hide-scrollbar p-4">
+          <DialogHeader>
+            <DialogTitle>Update Profile</DialogTitle>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-6 w-full">
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <label htmlFor="logo" style={{ textAlign: 'center' }}>
+                  <img
+                    src={logoPreview || (currentOwner?.logo ? `http://localhost:8000/uploads/${currentOwner.logo}` : "/default-logo.png")}
+                    style={{
+                      width: '120px',  
+                      height: '120px', 
+                      borderRadius: '50%',
+                      border: '1px solid #ccc',
+                    }}
+                  />
+
+                </label>
+                <input
+                  type="file"
+                  id="logo"
+                  accept="image/*"
+                  onChange={handleLogoChange}
+                  style={{ display: 'none' }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="companyName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Name</FormLabel>
+                      <FormControl>
+                        <Input className="w-full p-2 border rounded-md" {...field} placeholder="Enter company name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="ownerName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Owner Name</FormLabel>
+                      <FormControl>
+                        <Input className="w-full p-2 border rounded-md" {...field} placeholder="Enter owner name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="contactNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Number</FormLabel>
+                      <FormControl>
+                        <Input className="w-full p-2 border rounded-md" {...field} placeholder="Enter contact number" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="companyType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Type</FormLabel>
+                      <FormControl>
+                        <Input className="w-full p-2 border rounded-md" {...field} placeholder="Enter company type" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="businessRegistration"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Business Registration</FormLabel>
+                      <FormControl>
+                        <select className="w-full p-2 border rounded-md bg-white" {...field}>
+                          <option value="">Select Business Registration</option>
+                          <option value="Sole proprietorship">Sole proprietorship</option>
+                          <option value="One person Company">One person Company</option>
+                          <option value="Partnership">Partnership</option>
+                          <option value="Private Limited">Private Limited</option>
+                        </select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="employeeSize"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Employee Size</FormLabel>
+                      <FormControl>
+                        <select className="w-full p-2 border rounded-md bg-white" {...field}>
+                          <option value="">Select Employee Size</option>
+                          <option value="1-10">1-10</option>
+                          <option value="11-50">11-50</option>
+                          <option value="51-100">51-100</option>
+                          <option value=">100">&gt;100</option>
+                        </select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="panNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>PAN Number</FormLabel>
+                      <FormControl>
+                        <Input disabled className="!text-black !opacity-100 bg-gray-200" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="gstNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>GST Number</FormLabel>
+                      <FormControl>
+                        <Input className="w-full p-2 border rounded-md" {...field} placeholder="Enter GST number" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="documentType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Document Type</FormLabel>
+                      <FormControl>
+                        <Input disabled className="!text-black !opacity-100 bg-gray-200" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="documentNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Document Number</FormLabel>
+                      <FormControl>
+                        <Input disabled className="!text-black !opacity-100 bg-gray-200" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="website"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Website</FormLabel>
+                    <FormControl>
+                      <Input className="w-full p-2 border rounded-md" {...field} placeholder="Provide website link" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Buttons */}
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Save Changes...
+                  </>
+                ) : (
+                  "Update Profile"
+                )}
+              </Button>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

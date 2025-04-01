@@ -21,7 +21,7 @@ const GoogleDriveClone = () => {
   const modalBackdropRef = useRef<HTMLDivElement>(null); 
 
   const getFileImage = (fileName: string) => {
-    const extension = fileName.split(".").pop()?.toLowerCase(); // Extract file extension
+    const extension = fileName.split(".").pop()?.toLowerCase(); 
   
     switch (extension) {
       case "pdf":
@@ -120,7 +120,7 @@ const GoogleDriveClone = () => {
         if (data.success) {
           console.log('File deleted successfully');
           setFiles(prevFiles => prevFiles.filter(file => file.id !== fileId));
-          setSelectedFile(null); // Close the modal after deletion
+          setSelectedFile(null); 
         } else {
           console.log('Failed to delete file');
         }
@@ -148,10 +148,9 @@ const GoogleDriveClone = () => {
     setTimeout(() => setDownloadStatus(null), 2000);
   };
 
-  // Close the modal if clicked outside the modal content
   const handleClickOutside = (e: React.MouseEvent) => {
     if (modalBackdropRef.current && !modalRef.current?.contains(e.target as Node)) {
-      setSelectedFile(null); // Close the modal if clicked outside
+      setSelectedFile(null);
     }
   };
 
@@ -259,7 +258,7 @@ const GoogleDriveClone = () => {
                   <img
                     src={getFileImage(item.name)}
                     alt={item.name}
-                    className="w-20 h-20 object-contain mb-2" // Adjust size as needed
+                    className="w-20 h-20 object-contain mb-2"
                   />
                   <p className="text-gray-900 text-center max-w-full overflow-hidden text-ellipsis mt-2">
                     {item.name}
@@ -304,14 +303,13 @@ const GoogleDriveClone = () => {
                   <img
                     src={getFileImage(selectedFile?.name)}
                     alt={selectedFile?.name}
-                    className="w-20 h-20 object-contain mb-2" // Adjust size as needed
+                    className="w-20 h-20 object-contain mb-2" 
                   />
                   <h3 className="truncate">{selectedFile?.name}</h3>
                 </div>
               )}
             </div>
 
-            {/* Buttons Section */}
             <div className="flex justify-between">
               <button
                 onClick={() => handleDownload(selectedFile)}
@@ -328,7 +326,6 @@ const GoogleDriveClone = () => {
               </button>
             </div>
 
-            {/* Download Status */}
             {downloadStatus && <div className="text-green-500 mt-2">{downloadStatus}</div>}
           </div>
         </div>
