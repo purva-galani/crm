@@ -37,7 +37,6 @@ const SearchBar = () => {
         onChange={handleSearch}
         className="w-full p-2 border rounded-md shadow-sm focus:ring focus:ring-blue-300"
       />
-      {loading && <p className="text-sm text-gray-500 mt-2">Searching...</p>}
       {results && (
         <div className="absolute w-full bg-white border mt-2 rounded-lg shadow-lg z-50">
           <Card className="p-2">

@@ -14,10 +14,9 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { ModeToggle } from "@/components/ModeToggle";
 import SearchBar from "@/components/globalSearch";
 import Notification from "@/components/notification";
-import { Calendar, Calendar1, Mail, X } from "lucide-react";
+import { Calendar1, Mail, X } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 interface Lead {
@@ -37,14 +36,14 @@ interface Lead {
 }
 
 const statusColors = {
+  Proposal: "bg-orange-100 text-orange-800 border-orange-200",
   New: "bg-blue-100 text-blue-800 border-blue-200",
   Discussion: "bg-purple-100 text-purple-800 border-purple-200",
   Demo: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  Proposal: "bg-orange-100 text-orange-800 border-orange-200",
   Decided: "bg-green-100 text-green-800 border-green-200",
 };
 
-const statusOrder = ["New", "Discussion", "Demo", "Proposal", "Decided"];
+const statusOrder = ["Proposal", "New", "Discussion", "Demo", "Decided"];
 
 const getAllLeads = async (): Promise<Lead[]> => {
   try {
@@ -75,7 +74,7 @@ export default function LeadBoard() {
           acc[lead.status].push(lead);
           return acc;
         }, {} as Record<string, Lead[]>);
-        
+
         setGroupedLeads(grouped);
         setTotalValue(fetchedLeads.reduce((sum, lead) => sum + lead.amount, 0));
       } catch (error) {
@@ -94,7 +93,7 @@ export default function LeadBoard() {
     e.preventDefault();
     const leadData = e.dataTransfer.getData("lead");
     const fromStatus = e.dataTransfer.getData("fromStatus");
-    
+
     if (!leadData || !fromStatus || fromStatus === toStatus) return;
 
     const lead: Lead = JSON.parse(leadData);
@@ -115,6 +114,14 @@ export default function LeadBoard() {
     } catch (error) {
       console.error("Error updating status:", error);
     }
+  };
+
+  const formatDate = (dateString: string): string => {
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, '0'); 
+    const month = String(date.getMonth() + 1).padStart(2, '0');  
+    const year = date.getFullYear(); 
+    return `${day}-${month}-${year}`;  
   };
 
   const formatCurrency = (amount: number) => {
@@ -153,14 +160,16 @@ export default function LeadBoard() {
             <div  >
               <SearchBar />
             </div>
-            <a href="/email">
-              <div>
-                <Mail />
+            <a href="/email" className="relative group">
+              <Mail className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" />
+              <div className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-800 px-2 py-1 text-xs text-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                Email
               </div>
             </a>
-            <a href="/calendar">
-              <div>
-                <Calendar1 />
+            <a href="/calendar" className="relative group">
+              <Calendar1 className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" />
+              <div className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-800 px-2 py-1 text-xs text-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                Calendar
               </div>
             </a>
             <div>
@@ -170,7 +179,6 @@ export default function LeadBoard() {
         </header>
 
         <main className="p-4 md:p-6">
-          {/* Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <Card>
               <CardHeader className="pb-2">
@@ -197,26 +205,23 @@ export default function LeadBoard() {
             ))}
           </div>
 
-          {/* Lead Board */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 overflow-x-auto pb-4">
             {Object.keys(statusColors).map((status) => {
               const leads = groupedLeads[status] || [];
               const statusTotal = leads.reduce((sum, lead) => sum + lead.amount, 0);
               const percentage = totalValue > 0 ? (statusTotal / totalValue) * 100 : 0;
-
               return (
                 <div
                   key={status}
-                  className={`rounded-lg border p-4 transition-colors ${
-                    draggedOver === status ? "bg-accent/50" : "bg-background"
-                  }`}
+                  className={`rounded-lg border p-4 transition-colors ${draggedOver === status ? "bg-accent/50" : "bg-background"
+                    }`}
                   onDrop={(e) => handleDrop(e, status)}
                   onDragOver={(e) => e.preventDefault()}
                   onDragEnter={() => setDraggedOver(status)}
                   onDragLeave={() => setDraggedOver(null)}
                 >
                   <div className="flex items-center justify-between mb-3">
-                  <h3 className={`text-sm font-medium px-3 py-1 rounded-full ${statusColors[status as keyof typeof statusColors]}`}>
+                    <h3 className={`text-sm font-medium px-3 py-1 rounded-full ${statusColors[status as keyof typeof statusColors]}`}>
                       {status}
                     </h3>
                     <span className="text-sm text-muted-foreground">
@@ -237,7 +242,7 @@ export default function LeadBoard() {
                             setIsModalOpen(true);
                           }}
                         >
-                        <CardHeader className="p-4 pb-2">
+                          <CardHeader className="p-4 pb-2">
                             <CardTitle className="text-sm font-medium line-clamp-1">
                               {lead.productName}
                             </CardTitle>
@@ -254,7 +259,7 @@ export default function LeadBoard() {
                       ))
                     ) : (
                       <div className="flex items-center justify-center h-32 text-muted-foreground text-sm">
-                        No leads in this stage
+                        No lead in this status
                       </div>
                     )}
                   </div>
@@ -264,7 +269,6 @@ export default function LeadBoard() {
           </div>
         </main>
 
-        {/* Lead Detail Modal */}
         {isModalOpen && selectedLead && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div className="relative mx-4 w-full max-w-2xl rounded-lg bg-background shadow-lg">
@@ -278,9 +282,9 @@ export default function LeadBoard() {
 
               <div className="p-6">
                 <h2 className="text-xl font-semibold mb-4">{selectedLead.productName}</h2>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
+                  <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Company</h3>
                     <p>{selectedLead.companyName}</p>
                   </div>
@@ -300,11 +304,11 @@ export default function LeadBoard() {
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Start Date</h3>
-                    <p>{new Date(selectedLead.date).toLocaleDateString("en-GB")}</p>
+                    <p>{formatDate(selectedLead.date)}</p>
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">End Date</h3>
-                    <p>{new Date(selectedLead.endDate).toLocaleDateString("en-GB")}</p>
+                    <p>{formatDate(selectedLead.endDate)}</p>
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Contact</h3>

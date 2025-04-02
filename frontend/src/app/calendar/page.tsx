@@ -9,10 +9,10 @@ import {
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Separator } from "@/components/ui/separator";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import SearchBar from '@/components/globalSearch';
 import Notification from '@/components/notification';
-import { Calendar1, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import Select from "react-select";
 
 interface Event {
@@ -256,9 +256,10 @@ export default function CalendarPage() {
             <div>
               <SearchBar />
             </div>
-            <a href="/email">
-              <div>
-                <Mail />
+            <a href="/email" className="relative group">
+              <Mail className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" />
+              <div className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-800 px-2 py-1 text-xs text-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                  Email
               </div>
             </a>
             <div>
@@ -371,6 +372,7 @@ const EventModal = ({ event, onSave, onClose, onDelete, calendars }: { event: Ev
               Event
             </label>
             <input
+              placeholder="Event Name"
               type="text"
               id="event"
               value={eventTitle}

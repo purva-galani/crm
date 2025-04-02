@@ -156,7 +156,7 @@ const GoogleDriveClone = () => {
 
   return (
 <div className="google-drive-clone flex flex-col md:flex-row h-[90vh] bg-gray-100 border border-gray-300 shadow-[0_4px_10px_rgba(0,0,0,0.4)] p-4">
-{/* Sidebar */}
+      
       <div className="sidebar w-full md:w-64 p-4 bg-white border-r border-gray-200">
         <input
           type="text"
@@ -167,7 +167,6 @@ const GoogleDriveClone = () => {
         />
         <h3 className="text-lg font-semibold mb-2 text-gray-800">Files</h3>
 
-        {/* Filter Buttons */}
         <div className="filter-buttons mb-4 flex space-x-2">
           <button
             onClick={() => setFilter('all')}
@@ -216,7 +215,6 @@ const GoogleDriveClone = () => {
         </button>
       </div>
 
-      {/* Main Content */}
       <div className="main-content flex-1 p-6 bg-gray-60 overflow-y-auto scrollbar-hide">
         <div className="files grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {filteredFoldersAndFiles.map((item: File) =>
@@ -271,7 +269,6 @@ const GoogleDriveClone = () => {
         </div>
       </div>
 
-      {/* Modal */}
       {selectedFile && (
         <div
           className="modal fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4"
@@ -282,7 +279,7 @@ const GoogleDriveClone = () => {
             className="modal-content bg-white p-6 rounded-lg w-full sm:w-3/4 max-w-md shadow-lg"
             ref={modalRef}
           >
-            {/* File Preview */}
+
             <div className="mb-4">
               {selectedFile.fileType === "image" ? (
                 <img
@@ -317,7 +314,6 @@ const GoogleDriveClone = () => {
               >
                 Download
               </button>
-
               <button
                 onClick={() => handleDelete(selectedFile.id)}
                 className="flex-1 bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition duration-200"
@@ -325,7 +321,6 @@ const GoogleDriveClone = () => {
                 Delete
               </button>
             </div>
-
             {downloadStatus && <div className="text-green-500 mt-2">{downloadStatus}</div>}
           </div>
         </div>

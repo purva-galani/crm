@@ -1830,7 +1830,7 @@ export default function Page() {
             size="sm"
             variant="flat"
           >
-            {cellValue}
+          {cellValue}
           </Chip>
         );
       case "actions":
@@ -1928,12 +1928,11 @@ export default function Page() {
         const date = new Date(cellValue);
         if (isNaN(date.getTime())) return "Invalid Date";
 
-        // Format date as dd-mm-yyyy
         const day = String(date.getDate()).padStart(2, "0");
         const month = String(date.getMonth() + 1).padStart(2, "0");
         const year = date.getFullYear();
 
-        return `${day}/${month}/${year}`;
+        return `${day}-${month}-${year}`;
       }
 
       default:
@@ -2018,7 +2017,7 @@ export default function Page() {
         const month = String(date.getMonth() + 1).padStart(2, "0");
         const year = date.getFullYear();
 
-        return `${day}/${month}/${year}`;
+        return `${day}-${month}-${year}`;
       }
     }
   }, []);

@@ -13,8 +13,7 @@ import { IoIosSend, IoMdAttach } from "react-icons/io";
 import { toast } from "@/hooks/use-toast"
 import {
     MdFormatBold, MdFormatItalic, MdFormatUnderlined, MdFormatAlignLeft, MdFormatAlignCenter, MdFormatAlignRight,
-    MdFormatListBulleted, MdFormatListNumbered, MdFormatIndentIncrease, MdFormatIndentDecrease,
-    MdSubscript, MdSuperscript, MdTableChart, MdHorizontalRule
+    MdFormatIndentIncrease, MdFormatIndentDecrease,MdSubscript, MdSuperscript, MdTableChart, MdHorizontalRule
 } from "react-icons/md";
 import SearchBar from '@/components/globalSearch';
 import Notification from '@/components/notification';
@@ -55,12 +54,10 @@ const EmailInput: React.FC = () => {
             });
             return;
         }
-
         if (!subject) {
             setConfirmModalOpen(true);
             return;
         }
-
         sendEmail();
     };
 
@@ -77,14 +74,11 @@ const EmailInput: React.FC = () => {
                 method: 'POST',
                 body: formData,
             });
-
             if (!response.ok) throw new Error("Failed to send email");
-
             toast({
                 title: "Email Sent Successfully",
                 description: "The email has been sent successfully",
             });
-
             setTo("");
             setSubject("");
             setAttachments([]);
@@ -157,9 +151,10 @@ const EmailInput: React.FC = () => {
                         <div>
                             <SearchBar />
                         </div>
-                        <a href="/calendar">
-                            <div>
-                                <Calendar1 />
+                        <a href="/calendar" className="relative group">
+                            <Calendar1 className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" />
+                            <div className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-800 px-2 py-1 text-xs text-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                Calendar
                             </div>
                         </a>
                         <div>
@@ -170,7 +165,7 @@ const EmailInput: React.FC = () => {
                 {showTablePicker && (
                     <div
                         className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-10 z-50"
-                        onClick={() => setShowTablePicker(false)} 
+                        onClick={() => setShowTablePicker(false)}
                     >
                         <div
                             className="bg-white shadow-md p-4 border rounded-md"
