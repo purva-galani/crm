@@ -355,8 +355,8 @@ export function NavUser() {
                   </Avatar>
                 </div>
                 <div className="text-center">
-                  <h2 className="text-xl font-bold">{currentOwner.companyName}</h2>
-                  <p className="text-sm text-gray-500">{currentOwner.ownerName}</p>
+                  <h2 className="text-xl font-bold">{currentOwner.ownerName}</h2>
+                  <p className="text-sm text-gray-500">{currentOwner.emailAddress}</p>
                 </div>
               </div>
 
@@ -367,6 +367,10 @@ export function NavUser() {
                     <h3 className="text-sm font-medium text-gray-500">Contact Information</h3>
                   </CardHeader>
                   <CardContent className="space-y-2">
+                  <div>
+                      <p className="text-xs text-gray-400">Name</p>
+                      <p>{currentOwner.ownerName}</p>
+                    </div>
                     <div>
                       <p className="text-xs text-gray-400">Email</p>
                       <p>{currentOwner.emailAddress}</p>
@@ -396,6 +400,10 @@ export function NavUser() {
                     <h3 className="text-sm font-medium text-gray-500">Business Details</h3>
                   </CardHeader>
                   <CardContent className="space-y-2">
+                    <div>
+                      <p className="text-xs text-gray-400">Company Name</p>
+                      <p>{currentOwner.companyName}</p>
+                    </div>
                     <div>
                       <p className="text-xs text-gray-400">Company Type</p>
                       <p>{currentOwner.companyType}</p>
@@ -601,7 +609,7 @@ export function NavUser() {
                     <FormItem>
                       <FormLabel>GST Number</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                      <Input disabled {...field} className="bg-gray-100" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -614,7 +622,7 @@ export function NavUser() {
                     <FormItem>
                       <FormLabel>Document Type</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                      <Input disabled {...field} className="bg-gray-100" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -627,7 +635,7 @@ export function NavUser() {
                     <FormItem>
                       <FormLabel>Document Number</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                      <Input disabled {...field} className="bg-gray-100" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
