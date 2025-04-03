@@ -253,7 +253,7 @@ export default function InvoiceTable() {
             amount: invoice.amount,
             discount: invoice.discount || 0,
             gstRate: invoice.gstRate || 0,
-            status: invoice.status as "Unpaid" | "Paid" | "Pending",
+            status: invoice.status as "Unpaid" | "Paid",
             date: invoice.date ? new Date(invoice.date) : undefined,
             totalWithoutGst: invoice.totalWithoutGst || 0,
             totalWithGst: invoice.totalWithGst || 0,

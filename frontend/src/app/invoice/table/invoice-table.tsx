@@ -62,14 +62,6 @@ const generateUniqueId = () => {
     return Math.random().toString(36).substring(2) + Date.now().toString(36);
 };
 
-const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0'); 
-    const month = String(date.getMonth() + 1).padStart(2, '0');  
-    const year = date.getFullYear();  
-    return `${day}-${month}-${year}`;  
-};
-
 const columns = [
     { name: "Company Name", uid: "companyName", sortable: true },
     { name: "Client / Customer Name", uid: "customerName", sortable: true },
@@ -87,7 +79,7 @@ const columns = [
         name: "Invoice Date",
         uid: "date",
         sortable: true,
-        render: (row: any) => formatDate(row.date)
+        render: (row: any) => (row.date)
     },
     { name: "Paid Amount", uid: "paidAmount", sortable: true },
     { name: "Remaining Amount", uid: "remainingAmount", sortable: true },
@@ -602,7 +594,7 @@ export default function InvoiceTable() {
                 const month = String(date.getMonth() + 1).padStart(2, "0");
                 const year = date.getFullYear();
         
-                return `${day}-${month}-${year}`;
+                return `${day}/${month}/${year}`;
               }
             default:
                 return cellValue;

@@ -154,14 +154,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     setActivePath(window.location.pathname);
   }, []);
 
-  // ✅ Detect sidebar collapse using ResizeObserver
   React.useEffect(() => {
     if (!sidebarRef.current) return;
 
     const observer = new ResizeObserver((entries) => {
       for (let entry of entries) {
         const width = entry.contentRect.width;
-        setIsCollapsed(width < 80); // Adjust based on actual collapsed width
+        setIsCollapsed(width < 80); 
       }
     });
 
@@ -189,7 +188,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={updatedNavMain} />
       </SidebarContent>
 
-      {/* Cloud Storage Section */}
       <div className="px-4 py-3 space-y-1">
         <div className="flex items-center gap-2 text-sm text-gray-600">
           <Cloud className="size-4 text-gray-500" />

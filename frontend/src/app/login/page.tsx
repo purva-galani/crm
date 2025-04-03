@@ -108,7 +108,7 @@ export default function Page() {
       } else {
         toast({
           title: "Invoice Submitted",
-          description: `Your invoice has been successfully submitted. ID: ${data.id}`,
+          description: `Your invoice has been successfully submitted.`,
         });       }
     } catch (error) {
       toast({
@@ -179,12 +179,13 @@ export default function Page() {
             description: response.data.message || "Operation failed",
             variant: "destructive",
         });        }
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Error",
         description: error.response?.data?.message || "Failed to process request",
         variant: "destructive",
-    });    } finally {
+    });    
+  } finally {
         setIsSubmitting(false);
     }
 };
@@ -215,7 +216,7 @@ export default function Page() {
           description: response.data.message || "Verification failed!",
           variant: "destructive",
       });      }
-    } catch (error) {
+    } catch (error:any) {
       toast({
         title: "Error",
         description: error.response?.data?.message || "Verification failed!",

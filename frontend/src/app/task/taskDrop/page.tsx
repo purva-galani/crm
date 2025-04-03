@@ -14,13 +14,13 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { ModeToggle } from "@/components/ModeToggle";
 import SearchBar from "@/components/globalSearch";
 import Notification from "@/components/notification";
 import { Calendar1, Mail, X } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 interface Task {
+  notes: string;
   _id: string;
   subject: string;
   relatedTo: string;
@@ -29,18 +29,18 @@ interface Task {
   assigned: string;
   date: string;
   endDate: string;
-  status: "Pending" | "In Progress" | "Resolved";
+  status: "Pending" | "InProgress" | "Resolved";
   isActive: boolean;
   priority: "High" | "Medium" | "Low";
 }
 
 const statusColors = {
   Pending: "bg-blue-100 text-blue-800 border-blue-200",
-  "In Progress": "bg-yellow-100 text-yellow-800 border-yellow-200",
+  "InProgress": "bg-yellow-100 text-yellow-800 border-yellow-200",
   Resolved: "bg-green-100 text-green-800 border-green-200",
 };
 
-const statusOrder = ["Pending", "In Progress", "Resolved"];
+const statusOrder = ["Pending", "InProgress", "Resolved"];
 
 const getAllTasks = async (): Promise<Task[]> => {
   try {
@@ -110,6 +110,14 @@ export default function TaskBoard() {
     }
   };
 
+  const formatDate = (dateString: string): string => {
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, '0'); 
+    const month = String(date.getMonth() + 1).padStart(2, '0'); 
+    const year = date.getFullYear(); 
+    return `${day}/${month}/${year}`;
+  };
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -142,25 +150,25 @@ export default function TaskBoard() {
             <div  >
               <SearchBar />
             </div>
-            <a href="/email">
-              <div>
-                <Mail />
-              </div>
-            </a>
-            <a href="/calendar">
-              <div>
-                <Calendar1 />
-              </div>
-            </a>
+            <a href="/email" className="relative group">
+                <Mail className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" />
+                    <div className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-800 px-2 py-1 text-xs text-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        Email
+                    </div>
+                </a>
+                <a href="/calendar" className="relative group">
+                    <Calendar1 className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" />
+                    <div className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-800 px-2 py-1 text-xs text-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        Calendar
+                    </div>
+                </a>
             <div>
               <Notification />
             </div>
           </div>
         </header>
 
-
         <main className="p-4 md:p-6">
-          {/* Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <Card>
               <CardHeader className="pb-2">
@@ -184,7 +192,6 @@ export default function TaskBoard() {
             ))}
           </div>
 
-          {/* Task Board */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 overflow-x-auto pb-4">
             {statusOrder.map((status) => {
               const tasks = groupedTasks[status] || [];
@@ -201,7 +208,7 @@ export default function TaskBoard() {
                   onDragLeave={() => setDraggedOver(null)}
                 >
                   <div className="flex items-center justify-between mb-3">
-                  <h3 className={`text-sm font-medium px-3 py-1 rounded-full ${statusColors[status as keyof typeof statusColors]}`}>
+                    <h3 className={`text-sm font-medium px-3 py-1 rounded-full ${statusColors[status as keyof typeof statusColors]}`}>
                       {status}
                     </h3>
                     <span className="text-sm text-muted-foreground">
@@ -232,14 +239,14 @@ export default function TaskBoard() {
                               {task.name}
                             </p>
                             <p className="text-sm font-semibold mt-2">
-                              Due: {new Date(task.endDate).toLocaleDateString("en-GB")}
+                              Due: {formatDate(task.endDate)}
                             </p>
                           </CardContent>
                         </Card>
                       ))
                     ) : (
                       <div className="flex items-center justify-center h-32 text-muted-foreground text-sm">
-                        No tasks in this stage
+                        No task in this status
                       </div>
                     )}
                   </div>
@@ -249,7 +256,6 @@ export default function TaskBoard() {
           </div>
         </main>
 
-        {/* Task Detail Modal */}
         {isModalOpen && selectedTask && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div className="relative mx-4 w-full max-w-2xl rounded-lg bg-background shadow-lg">
@@ -285,11 +291,11 @@ export default function TaskBoard() {
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Start Date</h3>
-                    <p>{new Date(selectedTask.date).toLocaleDateString("en-GB")}</p>
+                    <p>{formatDate(selectedTask.date)}</p>
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Due Date</h3>
-                    <p>{new Date(selectedTask.endDate).toLocaleDateString("en-GB")}</p>
+                    <p>{formatDate(selectedTask.endDate)}</p>
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Priority</h3>
@@ -297,7 +303,7 @@ export default function TaskBoard() {
                   </div>
                   <div>
                     <h3 className="font-medium text-sm text-muted-foreground mb-1">Notes</h3>
-                    <p className="whitespace-pre-line">{selectedTask.name || "No description"}</p>
+                    <p className="whitespace-pre-line">{selectedTask.notes || "No description"}</p>
                   </div>
                 </div>
               </div>

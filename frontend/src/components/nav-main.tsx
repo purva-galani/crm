@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronRight, ChevronsUpDown, type LucideIcon } from "lucide-react"
+import { ChevronRight, type LucideIcon } from "lucide-react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, useSidebar } from "@/components/ui/sidebar"
 
@@ -33,7 +33,6 @@ export function NavMain({
       </SidebarMenuButton>
       <SidebarMenu>
         {items.map((item) => {
-          // If there are no sub-items or only one sub-item, make it a direct link
           if (!item.items || item.items.length <= 1) {
             const url = item.items?.[0]?.url || item.url;
             return (
@@ -48,7 +47,6 @@ export function NavMain({
             );
           }
           
-          // For items with multiple sub-items
           return (
             <Collapsible
               key={item.title}

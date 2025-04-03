@@ -107,7 +107,8 @@ export default function Page() {
         toast({
           title: "Invoice Submitted",
           description: `Your invoice has been successfully submitted. ID: ${data.id}`,
-        });      }
+        });      
+      }
     } catch (error: any) {
       toast({
         title: "Error",

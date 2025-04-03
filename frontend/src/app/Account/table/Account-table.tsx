@@ -42,7 +42,6 @@ const columns = [
     { name: "Account Type", uid: "accountType", sortable: true, width: "120px" },
     { name: "UPI ID", uid: "UpiId", sortable: true, width: "100px" },
     { name: "Action", uid: "actions", sortable: true, width: "100px" },
-
 ];
 
 const INITIAL_VISIBLE_COLUMNS = ["accountHolderName", "accountNumber", "bankName", "accountType", "IFSCCode", "UpiId", "actions"];
@@ -175,11 +174,10 @@ export default function AccountTable() {
     const handleEditClick = (account: Account) => {
         setSelectedAccount(account);
         form.reset({
-            _id: account._id,
             accountHolderName: account.accountHolderName,
-            accountNumber: account.accountNumber,
             bankName: account.bankName,
-            accountType: account.accountType,
+            accountNumber: account.accountNumber,    
+            accountType: account.accountType as "Current" | "Savings" | "Other",
             IFSCCode: account.IFSCCode,
             UpiId: account.UpiId
         });
