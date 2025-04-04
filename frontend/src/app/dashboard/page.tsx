@@ -1098,7 +1098,10 @@ export default function Page() {
             <CardTitle>Lead</CardTitle>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <ChartContainer config={chartConfig}>
+            <ChartContainer 
+            config={chartConfig}
+            className="mx-auto aspect-square max-h-[300px] md:h-[400px] lg:h-[500px] [&_.recharts-text]:fill-background"
+          >
               <RadialBarChart
                 width={width}
                 height={height}
@@ -1123,10 +1126,6 @@ export default function Page() {
                   />
                 </RadialBar>
               </RadialBarChart>
-              <ChartLegend
-                content={<ChartLegendContent nameKey="browser" />}
-                className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
-              />
             </ChartContainer>
           </CardContent>
         </Card>
@@ -1305,10 +1304,6 @@ export default function Page() {
                   />
                 </RadialBar>
               </RadialBarChart>
-              <ChartLegend
-                content={<ChartLegendContent nameKey="browser" />}
-                className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
-              />
             </ChartContainer>
           </CardContent>
         </Card>
@@ -1486,10 +1481,6 @@ export default function Page() {
                   />
                 </RadialBar>
               </RadialBarChart>
-              <ChartLegend
-                content={<ChartLegendContent nameKey="browser" />}
-                className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
-              />
             </ChartContainer>
           </CardContent>
         </Card>
