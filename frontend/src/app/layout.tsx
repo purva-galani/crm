@@ -18,25 +18,25 @@ export const metadata: Metadata = {
   title: "Dashboard",
   description: "Dashboard by admin",
 };
-
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html suppressHydrationWarning={true} lang="en"><link rel="shortcut icon" href="/logo.svg" sizes="any"/>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    <html lang="en">
+      <link rel="shortcut icon" href="/logo.svg" sizes="any" />
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider
-            attribute="class"
-            defaultTheme="system"   
-            enableSystem
-            disableTransitionOnChange>
-            {children}
-          </ThemeProvider>
-          <Toaster/>
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
+        <Toaster />
       </body>
     </html>
   );
-} 
+}

@@ -1098,10 +1098,7 @@ export default function Page() {
             <CardTitle>Lead</CardTitle>
           </CardHeader>
           <CardContent className="flex-1 pb-0">
-            <ChartContainer
-              config={chartConfig}
-              className="mx-auto aspect-square max-h-[300px] md:h-[400px] lg:h-[500px]"
-            >
+            <ChartContainer config={chartConfig}>
               <RadialBarChart
                 width={width}
                 height={height}

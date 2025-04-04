@@ -217,18 +217,18 @@ const GoogleDriveClone = () => {
 
       <div className="main-content flex-1 p-6 bg-gray-60 overflow-y-auto scrollbar-hide">
         <div className="files grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {filteredFoldersAndFiles.map((item: File) =>
-            item.type === 'folder' ? (
-              <div
-                key={item.id}
-                onClick={() => handleFolderClick(Number(item.id))}
-                className="folder p-4 bg-white rounded-lg shadow-sm cursor-pointer hover:shadow-md"
-              >
-                <h3 className="text-gray-900">{item.name}</h3>
-              </div>
-            ) : (
-              <div
-              key={item.id}
+        {filteredFoldersAndFiles.map((item: File) =>
+          item.type === 'folder' ? (
+            <div
+              key={`folder-${item.id}`}  
+              onClick={() => handleFolderClick(Number(item.id))}
+              className="folder p-4 bg-white rounded-lg shadow-sm cursor-pointer hover:shadow-md"
+            >
+              <h3 className="text-gray-900">{item.name}</h3>
+            </div>
+          ) : (
+            <div
+              key={`file-${item.id}`}  
               onClick={() => handleFileClick(item)}
               className="file p-4 bg-white rounded-lg shadow-md cursor-pointer hover:shadow-lg items-center justify-center text-gray-900 text-center max-w-full overflow-hidden text-ellipsis "
             >
@@ -279,7 +279,6 @@ const GoogleDriveClone = () => {
             className="modal-content bg-white p-6 rounded-lg w-full sm:w-3/4 max-w-md shadow-lg"
             ref={modalRef}
           >
-
             <div className="mb-4">
               {selectedFile.fileType === "image" ? (
                 <img

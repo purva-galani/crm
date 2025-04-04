@@ -51,7 +51,6 @@ const data = {
       title: "Deal",
       url: "/deal",
       icon: Handshake,
-
       items: [
         { title: "Record", url: "/deal/table" },
         { title: "Graph", url: "/Deal-chart" },
@@ -72,7 +71,6 @@ const data = {
       title: "Reminder",
       url: "/reminder",
       icon: BellMinus,
-
       items: [
         { title: "Record", url: "/reminder/table" },
       ],
@@ -82,7 +80,6 @@ const data = {
       title: "Task",
       url: "/task",
       icon: BookCheck,
-
       items: [
         { title: "Record", url: "/task/table" },
         { title: "Drag & Drop", url: "/task/taskDrop" }
@@ -93,7 +90,6 @@ const data = {
       title: "Complaint",
       url: "/complaint",
       icon: UserX,
-
       items: [
         { title: "Record", url: "/complaint/table" },
       ],
@@ -103,7 +99,6 @@ const data = {
       title: "Contact",
       url: "/contact",
       icon: SquareUser,
-
       items: [
         { title: "Record", url: "/contact/table" },
       ],
@@ -131,7 +126,6 @@ const data = {
       title: "Event or Meeting",
       url: "/scheduled",
       icon: CalendarCog,
-
       items: [
         { title: "Record", url: "/Scheduled/table" }
       ],
@@ -146,7 +140,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [hover, setHover] = React.useState(false);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const sidebarRef = React.useRef<HTMLDivElement>(null);
-
   const storageValue = 60;
 
   React.useEffect(() => {
@@ -218,7 +211,5 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     </Sidebar>
   );
 }
-
-
 
 
