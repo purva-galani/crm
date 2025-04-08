@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image";
 import { ChevronRight, type LucideIcon } from "lucide-react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, useSidebar } from "@/components/ui/sidebar"
@@ -27,7 +28,7 @@ export function NavMain({
         className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground mb-4"
       >
         <div className="flex aspect-square size-8 items-center justify-center rounded-lg text-sidebar-primary-foreground">
-          <img src="/1500px.png" className="w-full h-auto max-w-[150px]" />
+        <Image src="/1500px.png" alt="" width={150} height={50} className="w-full h-auto max-w-[150px]" />        
         </div>
         <SidebarGroupLabel className="text-amber-500 font-bold text-xl">S P R I E R S</SidebarGroupLabel>
       </SidebarMenuButton>
@@ -46,7 +47,7 @@ export function NavMain({
               </SidebarMenuItem>
             );
           }
-          
+
           return (
             <Collapsible
               key={item.title}

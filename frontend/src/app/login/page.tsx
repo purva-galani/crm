@@ -107,15 +107,21 @@ export default function Page() {
         setEmailSent(true); 
       } else {
         toast({
-          title: "Invoice Submitted",
-          description: `Your invoice has been successfully submitted.`,
-        });       }
+          title: "Error",
+          description: response.data.message || "Failed to send reset email.",
+          variant: "destructive",
+        });
+      }
     } catch (error) {
+      const message =
+        axios.isAxiosError(error) && error.response?.data?.message
+          ? error.response.data.message
+          : "There was an error submitting the request.";
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "There was an error submitting the invoice.",
+        description: message,
         variant: "destructive",
-      }); 
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -130,7 +136,8 @@ export default function Page() {
         title: "Error",
         description: "Passwords do not match.",
         variant: "destructive",
-    });        setIsSubmitting(false);
+    });        
+    setIsSubmitting(false);
         return;
     }
 
@@ -179,10 +186,10 @@ export default function Page() {
             description: response.data.message || "Operation failed",
             variant: "destructive",
         });        }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Error",
-        description: error.response?.data?.message || "Failed to process request",
+        description: error instanceof Error ? error.message :  "Failed to process request",
         variant: "destructive",
     });    
   } finally {
@@ -208,20 +215,26 @@ export default function Page() {
         toast({
           title: "Email Verified",
           description: "Your email has been verified successfully.",
-      });        setIsLogin(true); 
+      });        
+        setIsLogin(true); 
         setShowVerification(false); 
       } else {
         toast({
           title: "Error",
           description: response.data.message || "Verification failed!",
           variant: "destructive",
-      });      }
-    } catch (error:any) {
+        });
+      }
+    } catch (error) {
+      const message =
+        axios.isAxiosError(error) && error.response?.data?.message
+          ? error.response.data.message
+          : "Verification failed!";
       toast({
         title: "Error",
-        description: error.response?.data?.message || "Verification failed!",
+        description: message,
         variant: "destructive",
-    });
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -452,7 +465,7 @@ export default function Page() {
                   <div className="pt-4 text-center">
                     <p className="text-gray-600 text-sm dark:text-gray-400">
                       {isLogin
-                        ? "Don&apos;t have an account?"
+                        ? "Don't have an account?"
                         : "Already have an account?"}{" "}
                       <span
                         className="text-blue-600 font-medium hover:underline cursor-pointer dark:text-blue-400"

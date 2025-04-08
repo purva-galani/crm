@@ -136,7 +136,7 @@ const Notification = () => {
         <div className="fixed top-0 right-0 w-full sm:w-96 h-full bg-gray-100 dark:bg-[#1a1a1a] shadow-lg border-l border-gray-200 dark:border-gray-700 z-50 p-4 overflow-y-auto hide-scrollbar">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
-              Reminders
+              Notifications
             </h2>
             <button
               onClick={() => setNotificationVisible(false)}
@@ -150,7 +150,7 @@ const Notification = () => {
               onClick={clearAllNotifications}
               className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-600"
             >
-              Dismiss All Reminders
+              Clear All Notifications
             </button>
           </div>
           <div className="notification-inbox overflow-y-auto h-full hide-scrollbar">

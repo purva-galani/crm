@@ -106,7 +106,7 @@ const remindEvent = async () => {
     }
 };
 
-cron.schedule('0 0 * * *', remindEvent, {
+cron.schedule('* * * * *', remindEvent, {
 });
 
 const invoiceAdd = async (req, res) => {
