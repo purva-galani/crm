@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from 'next/navigation';
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Loader2, SearchIcon, Edit2Icon, DeleteIcon, FileDown } from "lucide-react";
+import { SearchIcon, Edit, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import axios from "axios";
 
@@ -11,11 +11,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@heroui/react";
+import {SortDescriptor, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@heroui/react";
 import { ModeToggle } from "@/components/ModeToggle";
 import { Pagination, Tooltip } from "@heroui/react";
 import { AdminSidebar } from "@/components/admin-sidebar";
 
+// Define the ContactPerson type
 interface ContactPerson {
     firstName: string;
     middleName: string;
@@ -25,42 +26,46 @@ interface ContactPerson {
     designation: string;
     _id: string;
     key?: string;
-
+    createdAt: string; // Add createdAt field if available from API
 }
 
 const generateUniqueId = () => {
     return Math.random().toString(36).substring(2) + Date.now().toString(36);
 };
 
+// Define columns for the table
 const columns = [
-    { name: "FIRST NAME", uid: "firstName", sortable: true, width: "120px" },
-    { name: "MIDDLE NAME", uid: "middleName", sortable: true, width: "120px" },
-    { name: "LAST NAME", uid: "lastName", sortable: true, width: "120px" },
-    { name: "CONTACT NO", uid: "contactNo", sortable: true, width: "120px" },
-    { name: "EMAIL", uid: "email", sortable: true, width: "120px" },
-    { name: "DESIGNATION", uid: "designation", sortable: true, width: "120px" },
-    { name: "ACTION", uid: "actions", sortable: false, width: "100px" },
+    { name: "First Name", uid: "firstName", sortable: true, width: "120px" },
+    { name: "Middle Name", uid: "middleName", sortable: true, width: "120px" },
+    { name: "Last Name", uid: "lastName", sortable: true, width: "120px" },
+    { name: "Contact Number", uid: "contactNo", sortable: true, width: "120px" },
+    { name: "Email Address", uid: "email", sortable: true, width: "120px" },
+    { name: "Designation", uid: "designation", sortable: true, width: "120px" },
+    { name: "Action", uid: "actions", sortable: false, width: "120px" },
 ];
 
+// Define initial visible columns
 const INITIAL_VISIBLE_COLUMNS = ["firstName", "middleName", "lastName", "contactNo", "email", "designation", "actions"];
 
 export default function ContactPersonDetailsTable() {
     const [contactPersons, setContactPersons] = useState<ContactPerson[]>([]);
     const [error, setError] = useState<string | null>(null);
-    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set(INITIAL_VISIBLE_COLUMNS));
+    const [selectedKeys, setSelectedKeys] = React.useState<Set<string>>(new Set([]));
+    const [visibleColumns, setVisibleColumns] = React.useState<Set<string>>(new Set(INITIAL_VISIBLE_COLUMNS));
+    const [statusFilter, setStatusFilter] = React.useState<string>("all");
     const [rowsPerPage, setRowsPerPage] = useState(15);
-    const [page, setPage] = useState(1);
-    const [filterValue, setFilterValue] = useState<string>("");
-
-    const [isDownloading, setIsDownloading] = useState<boolean | null>(null);
-    const [sortDescriptor, setSortDescriptor] = useState({
-        column: "firstName",
-        direction: "ascending",
+    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
+        column: "createdAt",
+        direction: "descending",
     });
-
+    const [page, setPage] = React.useState(1);
     const router = useRouter();
+    const [filterValue, setFilterValue] = useState("");
+    const [isLoading, setIsLoading] = useState(true);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [contactToDelete, setContactToDelete] = useState<ContactPerson | null>(null);
     const hasSearchFilter = Boolean(filterValue);
+
 
 
     const fetchContactPersons = async () => {
@@ -75,8 +80,10 @@ export default function ContactPersonDetailsTable() {
                 }
             );
             let contactPersonsData = response.data.data || [];
+            contactPersonsData.sort((a: { createdAt: string | number | Date; }, b: { createdAt: string | number | Date; }) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-            setContactPersons(prev => [...contactPersonsData, ...prev]); 
+            // Replace the entire array with the new sorted data
+            setContactPersons(contactPersonsData);
 
             setError(null);
         } catch (error) {
@@ -86,8 +93,10 @@ export default function ContactPersonDetailsTable() {
         }
     };
 
+
+    // Delete contact person by ID
     const handleDelete = async (contactPersonId: string) => {
-        if (!window.confirm("Are you sure you want to delete this contact person?")) {
+        if (!window.confirm("Are you sure you want to delete this contact?")) {
             return;
         }
 
@@ -104,37 +113,43 @@ export default function ContactPersonDetailsTable() {
 
             setContactPersons(prev => prev.filter(contact => contact._id !== contactPersonId));
             toast({
-                title: "Delete Successful!",
-                description: "Contact person deleted successfully!",
+                title: "Contact Deleted",
+                description: "The contact has been successfully deleted",
             });
         } catch (error) {
             console.error("Error deleting contact person:", error);
             toast({
                 title: "Error",
-                description: "Failed to delete contact person.",
+                description: "Could not delete contact person. Please try again.",
                 variant: "destructive",
             });
         }
     };
 
-    const filteredItems = React.useMemo<ContactPerson[]>(() => {
-        let filtered = [...contactPersons];
+
+    const headerColumns = React.useMemo(() => {
+        return columns.filter((column) => visibleColumns.has(column.uid));
+    }, [visibleColumns]);
+    const filteredItems = React.useMemo(() => {
+        let filteredContacts = [...contactPersons];
 
         if (hasSearchFilter) {
-            const searchLower = filterValue.toLowerCase();
-            filtered = filtered.filter(contact =>
-                contact.firstName.toLowerCase().includes(searchLower) ||
-                contact.middleName.toLowerCase().includes(searchLower) ||
-                contact.lastName.toLowerCase().includes(searchLower) ||
-                contact.contactNo.toLowerCase().includes(searchLower) ||
-                contact.email.toLowerCase().includes(searchLower)
+            filteredContacts = filteredContacts.filter((contact) =>
+                contact.firstName.toLowerCase().includes(filterValue.toLowerCase()) ||
+                contact.middleName.toLowerCase().includes(filterValue.toLowerCase()) ||
+                contact.lastName.toLowerCase().includes(filterValue.toLowerCase()) ||
+                contact.contactNo.toLowerCase().includes(filterValue.toLowerCase()) ||
+                contact.email.toLowerCase().includes(filterValue.toLowerCase()) ||
+                contact.designation.toLowerCase().includes(filterValue.toLowerCase())
             );
         }
 
-        return filtered;
-    }, [contactPersons, filterValue, hasSearchFilter]);
+        return filteredContacts;
+    }, [contactPersons, hasSearchFilter, filterValue]);
 
     const sortedItems = React.useMemo(() => {
+        if (!sortDescriptor.column) return filteredItems;
+
         return [...filteredItems].sort((a, b) => {
             const first = a[sortDescriptor.column as keyof ContactPerson] || "";
             const second = b[sortDescriptor.column as keyof ContactPerson] || "";
@@ -147,6 +162,8 @@ export default function ContactPersonDetailsTable() {
         });
     }, [filteredItems, sortDescriptor]);
 
+
+    // Pagination logic
     const paginatedItems = React.useMemo(() => {
         const start = (page - 1) * rowsPerPage;
         return sortedItems.slice(start, start + rowsPerPage);
@@ -169,52 +186,52 @@ export default function ContactPersonDetailsTable() {
 
     const topContent = React.useMemo(() => {
         return (
-            <div className="flex flex-col gap-4">
-                <div className="flex justify-between gap-3 items-end">
-                    <Input
-                        isClearable
-                        className="w-full sm:max-w-[80%]"
-                        placeholder="Search by name..."
-                        startContent={<SearchIcon className="h-4 w-10 text-muted-foreground" />}
-                        value={filterValue}
-                        onChange={(e) => setFilterValue(e.target.value)}
-                        onClear={() => setFilterValue("")}
-                    />
-                </div>
-                <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {contactPersons.length} contacts</span>
-                    <label className="flex items-center text-default-400 text-small">
-                        Rows per page:
-                        <select
-                            className="bg-transparent dark:bg-gray-800 outline-none text-default-400 text-small"
-                            onChange={onRowsPerPageChange}
-                            defaultValue="15"
-                        >
-                            <option value="5">5</option>
-                            <option value="10">10</option>
-                            <option value="15">15</option>
-                        </select>
-                    </label>
-                </div>
+            <div className="flex justify-between items-center gap-4">
+                <Input
+                    isClearable
+                    className="w-full max-w-[300px]"
+                    placeholder="Search"
+                    startContent={<SearchIcon className="h-4 w-5 text-muted-foreground" />}
+                    value={filterValue}
+                    onChange={(e) => setFilterValue(e.target.value)}
+                    onClear={() => setFilterValue("")}
+                />
+                <label className="flex items-center text-default-400 text-small">
+                    Rows per page:
+                    <select
+                        className="bg-transparent dark:bg-gray-800 outline-none text-default-400 text-small ml-2"
+                        onChange={onRowsPerPageChange}
+                        defaultValue="5"
+                    >
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="15">15</option>
+                    </select>
+                </label>
             </div>
         );
-    }, [filterValue, onRowsPerPageChange, contactPersons.length]);
+    }, [filterValue, onRowsPerPageChange]);
 
     const bottomContent = React.useMemo(() => {
         return (
-            <div className="py-2 px-2 flex justify-between items-center">
-                <Pagination
-                    isCompact
-                    showShadow
-                    color="success"
-                    page={page}
-                    total={pages}
-                    onChange={setPage}
-                    classNames={{
-                        cursor: "bg-[hsl(339.92deg_91.04%_52.35%)] shadow-md",
-                        item: "data-[active=true]:bg-[hsl(339.92deg_91.04%_52.35%)] data-[active=true]:text-white rounded-lg",
-                    }}
-                />
+            <div className="py-2 px-2 relative flex justify-between items-center">
+                <span className="text-default-400 text-small">
+                Total {filteredItems.length} contact{filteredItems.length !== 1 ? 's' : ''}
+                </span>
+                <div className="absolute left-1/2 transform -translate-x-1/2">
+                    <Pagination
+                        isCompact
+                        showShadow
+                        color="success"
+                        page={page}
+                        total={pages}
+                        onChange={setPage}
+                        classNames={{
+                            cursor: "bg-[hsl(339.92deg_91.04%_52.35%)] shadow-md",
+                            item: "data-[active=true]:bg-[hsl(339.92deg_91.04%_52.35%)] data-[active=true]:text-white rounded-lg",
+                        }}
+                    />
+                </div>
                 <div className="rounded-lg bg-default-100 hover:bg-default-200 hidden sm:flex w-[30%] justify-end gap-2">
                     <Button
                         className="bg-[hsl(339.92deg_91.04%_52.35%)]"
@@ -237,7 +254,7 @@ export default function ContactPersonDetailsTable() {
                 </div>
             </div>
         );
-    }, [page, pages, onPreviousPage, onNextPage]);
+    }, [page, pages, onPreviousPage, onNextPage, contactPersons.length]);
 
     const renderCell = useCallback((contact: ContactPerson, columnKey: string) => {
         if (columnKey === "actions") {
@@ -245,24 +262,24 @@ export default function ContactPersonDetailsTable() {
                 <div className="relative flex items-center gap-2">
                     <Tooltip>
                         <span
-                            className="text-lg text-danger cursor-pointer"
-                            onClick={() => handleDelete(contact._id)}
-                        >
-                            <DeleteIcon />
-                        </span>
-                    </Tooltip>
-
-                    <Tooltip>
-                        <span
                             className="text-lg text-info cursor-pointer active:opacity-50"
                             onClick={(e) => {
                                 e.preventDefault();
-                                router.push(`admincustomer?id=${contact._id}`);
+                                router.push(`contactform?id=${contact._id}`);
                             }}
                         >
-                            <Edit2Icon className="h-6 w-6" />
+                            <Edit className="h-6 w-6" />
                         </span>
                     </Tooltip>
+                    <Tooltip>
+                        <span
+                            className="text-lg text-danger cursor-pointer"
+                            onClick={() => handleDelete(contact._id)}
+                        >
+                            <Trash2 />
+                        </span>
+                    </Tooltip>
+
                 </div>
             );
         }
@@ -303,18 +320,61 @@ export default function ContactPersonDetailsTable() {
                             <CardTitle className="text-3xl font-bold text-center">Contact Record</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            {topContent}
-                            <Table>
+                            <Table
+                                isHeaderSticky
+                                aria-label="Contacts table with custom cells, pagination, and sorting"
+                                bottomContent={bottomContent}
+                                bottomContentPlacement="outside"
+                                classNames={{
+                                    wrapper: "max-h-[382px] overflow-y-auto",
+                                }}
+                                selectedKeys={selectedKeys}
+                                sortDescriptor={sortDescriptor}
+                                topContent={topContent}
+                                topContentPlacement="outside"
+                                onSelectionChange={(keys) => setSelectedKeys(keys as Set<string>)}
+                                onSortChange={(descriptor) => {
+                                    setSortDescriptor({
+                                        column: descriptor.column as string,
+                                        direction: descriptor.direction as "ascending" | "descending",
+                                    });
+                                }}
+                            >
                                 <TableHeader>
                                     {columns.map((column) => (
-                                        <TableColumn key={column.uid}>{column.name}</TableColumn>
+                                        <TableColumn
+                                            key={column.uid}
+                                            allowsSorting={column.sortable}
+                                            onClick={() => {
+                                                setSortDescriptor((prev) => {
+                                                    if (prev.column === column.uid) {
+                                                        return {
+                                                            column: column.uid,
+                                                            direction: prev.direction === "ascending" ? "descending" : "ascending",
+                                                        };
+                                                    } else {
+                                                        return {
+                                                            column: column.uid,
+                                                            direction: "ascending",
+                                                        };
+                                                    }
+                                                });
+                                            }}
+                                        >
+                                            {column.name}
+                                            {sortDescriptor.column === column.uid && (
+                                                <span className="ml-1 text-xs">
+                                                    {sortDescriptor.direction === "ascending" ? "↑" : "↓"}
+                                                </span>
+                                            )}
+                                        </TableColumn>
                                     ))}
                                 </TableHeader>
-                                <TableBody>
+                                <TableBody emptyContent={"Create contact and add data"}>
                                     {paginatedItems.map((contact) => (
-                                        <TableRow key={contact.key}>
-                                            {columns.map((column) => (
-                                                <TableCell key={column.uid}>
+                                        <TableRow key={contact._id}>
+                                            {headerColumns.map((column) => (
+                                                <TableCell key={column.uid}  style={{ fontSize: "12px", padding: "8px" }}>
                                                     {renderCell(contact, column.uid)}
                                                 </TableCell>
                                             ))}
@@ -322,7 +382,6 @@ export default function ContactPersonDetailsTable() {
                                     ))}
                                 </TableBody>
                             </Table>
-                            {bottomContent}
                         </CardContent>
                     </Card>
                 </div>
