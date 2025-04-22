@@ -15,6 +15,7 @@ const accountRoutes = require("./account.routes")
 const globalRoutes =  require('./search.routes')
 const fileFolderRoutes = require("./fileFolder.routes");
 const chatbotRoutes = require("./chatbot.routes");
+const chatMessagesRoutes = require("./chatMessages.routes");
 
 router.use("/invoice",invoiceRouts)
 router.use("/lead",leadRouts)
@@ -31,5 +32,6 @@ router.use('/account',accountRoutes);
 router.use('/search',globalRoutes);
 router.use("/file-folder", fileFolderRoutes);
 router.use("/chatbot", chatbotRoutes);
+router.use("/chatMessages", chatMessagesRoutes);
 
 module.exports=router

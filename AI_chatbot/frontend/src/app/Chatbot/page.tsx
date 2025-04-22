@@ -7,6 +7,25 @@ import { PaperAirplaneIcon, ArrowPathIcon, ChevronDownIcon } from '@heroicons/re
 import Image from 'next/image';
 import { MicrophoneIcon, PaperClipIcon } from '@heroicons/react/24/solid';
 
+declare global {
+  interface Window {
+    SpeechRecognition: new () => SpeechRecognition;
+    webkitSpeechRecognition: new () => SpeechRecognition;
+  }
+}
+
+interface SpeechRecognition extends EventTarget {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onstart: (() => void) | null;
+  onresult: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
 const Chat = () => {
   const [messages, setMessages] = useState<{ sender: string; message: string }[]>([]);
   const [userInput, setUserInput] = useState('');
@@ -17,15 +36,20 @@ const Chat = () => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editMessageRef = useRef<HTMLDivElement>(null);
   const [isVoiceInputActive, setIsVoiceInputActive] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const [scrollLockIndex, setScrollLockIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (editMessageRef.current) {
       editMessageRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
       editMessageRef.current = null;
-    } else {
-      scrollToBottom();
+    } else if (scrollLockIndex === null) {
+      scrollToBottom(); 
     }
   }, [messages]);
+  
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -42,25 +66,39 @@ const Chat = () => {
   const sendMessage = async (messageToSend: string, insertAfterIndex?: number) => {
     const userMessage = { sender: 'user', message: messageToSend };
     const newMessages = [...messages];
-
+  
     let editScrollIndex = null;
-
+  
     if (insertAfterIndex !== undefined) {
       newMessages.splice(insertAfterIndex + 1, 0, userMessage);
+      setScrollLockIndex(insertAfterIndex + 1);
       editScrollIndex = insertAfterIndex + 1;
     } else {
       newMessages.push(userMessage);
-    }
-
+      setScrollLockIndex(null); // allow scroll to bottom
+    }    
+  
     setMessages(newMessages);
-
+  
+    // 🔽 Save user message to backend
+    try {
+      await axios.post('http://localhost:8000/api/v1/chatMessages/messages', {
+        sender: 'user',
+        content: messageToSend,
+      });
+    } catch (err) {
+      console.error('Error saving user message:', err);
+    }
+  
     setIsLoading(true);
     try {
       const res = await axios.post('http://localhost:8000/api/v1/chatbot/chat', {
         message: messageToSend,
       });
-
-      const aiMessage = { sender: 'ai', message: res.data.message };
+  
+      const aiReply = res.data.message;
+      const aiMessage = { sender: 'ai', message: aiReply };
+  
       setMessages((prev) => {
         const updated = [...prev];
         if (insertAfterIndex !== undefined) {
@@ -70,7 +108,17 @@ const Chat = () => {
         }
         return updated;
       });
-
+  
+      // 🔽 Save AI response to backend
+      try {
+        await axios.post('http://localhost:8000/api/v1/chatMessages/messages', {
+          sender: 'ai',
+          content: aiReply,
+        });
+      } catch (err) {
+        console.error('Error saving AI message:', err);
+      }
+  
       setTimeout(() => {
         if (editScrollIndex !== null) {
           const bubble = document.getElementById(`msg-${editScrollIndex}`);
@@ -78,13 +126,14 @@ const Chat = () => {
         }
       }, 100);
     } catch (err) {
-      console.error(err);
+      console.error('AI API error:', err);
     } finally {
       setIsLoading(false);
     }
-  };
+  };  
 
   const handleEditMessage = (text: string, index: number) => {
+    editMessageRef.current = document.getElementById(`msg-${index + 2}`) as HTMLDivElement | null;
     sendMessage(text, index + 1);
   };
 
@@ -114,30 +163,79 @@ const Chat = () => {
     setMessages([]);
   };
 
-  const handleVoiceInput = () => {
-    const recognition = new (window as any).webkitSpeechRecognition() || new (window as any).SpeechRecognition();
-    recognition.lang = 'en-US';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-  
-    setIsVoiceInputActive(true);
-    recognition.start();
-  
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      setUserInput((prev) => (prev ? prev + ' ' + transcript : transcript));
-    };
-  
-    recognition.onerror = (event: any) => {
-      console.error('Speech recognition error:', event.error);
-      setIsVoiceInputActive(false);
-    };
-  
-    recognition.onend = () => {
-      setIsVoiceInputActive(false);
-    };
+  const startRecordingTimer = () => {
+    setRecordingTime(0);
+    recordingIntervalRef.current = setInterval(() => {
+      setRecordingTime(prev => prev + 1);
+    }, 1000);
   };
+
+  const stopRecordingTimer = () => {
+    if (recordingIntervalRef.current) {
+      clearInterval(recordingIntervalRef.current);
+      recordingIntervalRef.current = null;
+    }
+    setRecordingTime(0);
+  };
+
+  const handleVoiceInput = () => {
+    if (isVoiceInputActive) {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      setIsVoiceInputActive(false);
+      stopRecordingTimer();
+      return;
+    }
   
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Speech recognition not supported in your browser');
+      return;
+    }
+  
+    recognitionRef.current = new SpeechRecognition();
+    recognitionRef.current.continuous = true;
+    recognitionRef.current.interimResults = true;
+    recognitionRef.current.lang = 'en-US';
+  
+    recognitionRef.current.onstart = () => {
+      setIsVoiceInputActive(true);
+      startRecordingTimer();
+    };
+  
+    recognitionRef.current.onresult = (event: any) => {
+      const transcript = Array.from(event.results)
+        .map((result: any) => result[0])
+        .map((result) => result.transcript)
+        .join('');
+      setUserInput(transcript);
+    };
+  
+    recognitionRef.current.onerror = (event: any) => {
+      setIsVoiceInputActive(false);
+      stopRecordingTimer();
+    };
+  
+    recognitionRef.current.onend = () => {
+      setIsVoiceInputActive(false);
+      stopRecordingTimer();
+    };
+  
+    recognitionRef.current.start();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      if (recordingIntervalRef.current) {
+        clearInterval(recordingIntervalRef.current);
+      }
+    };
+  }, []);
+
   return (
     <div className="flex flex-col h-screen bg-gray-50">
       {/* Header */}
@@ -145,7 +243,7 @@ const Chat = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="flex aspect-square size-8 items-center justify-center rounded-lg text-sidebar-primary-foreground">
-              <Image src="/1500px.png" alt="" width={150} height={50} className="w-full h-auto max-w-[150px]" />
+              <Image src="/logo.png" alt="" width={150} height={50} className="w-full h-auto max-w-[150px]" />
             </div>
             <div>
               <h1 className="text-lg font-semibold text-gray-800">AI Assistant</h1>
@@ -213,10 +311,10 @@ const Chat = () => {
         )}
       </div>
 
-      {/* Input Section */}
+
+      {/* User input */}
       <div className="p-4 border-t border-gray-200 bg-white">
         <div className="max-w-3xl mx-auto w-full">
-          {/* Textarea */}
           <div className="mb-2">
             <textarea
               ref={textareaRef}
@@ -230,49 +328,51 @@ const Chat = () => {
             />
           </div>
           
-          {/* Action Buttons Footer */}
           <div className="flex items-center justify-between">
             <div className="flex space-x-2">
-              <button
-                type="button"
-                onClick={handleVoiceInput}
-                className={`p-2 rounded-full ${
-                  isVoiceInputActive ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-                title={isVoiceInputActive ? 'Voice input is active' : 'Speak'}
-              >
-                <MicrophoneIcon className="w-5 h-5" />
-              </button>
-              
-              {/* You can add a file upload button here if needed */}
               <button className="p-2 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200">
                 <PaperClipIcon className="w-5 h-5" />
               </button>
             </div>
             
-            <button
-              onClick={() => {
-                sendMessage(userInput);
-                setUserInput('');
-              }}
-              disabled={isLoading || !userInput.trim()}
-              className={`p-2 rounded-full ${
-                isLoading || !userInput.trim()
-                  ? 'bg-gray-100 text-gray-400'
-                  : 'bg-blue-500 text-white hover:bg-blue-600'
-              }`}
-            >
-              <PaperAirplaneIcon className="w-5 h-5" />
-            </button>
-          </div>
-          
-          {/* Voice input status */}
-          {isVoiceInputActive && (
-            <div className="mt-2 text-center text-sm text-blue-500">
-              Listening...
+            <div className="flex items-center space-x-2">
+              {isVoiceInputActive && (
+                <div className="flex items-center text-sm text-red-500">
+                  <span className="mr-2">{formatTime(recordingTime)}</span>
+                  <div className="w-3 h-3 rounded-full bg-red-500 animate-pulse"></div>
+                </div>
+              )}
+              <button
+                onClick={handleVoiceInput}
+                className={`p-2 rounded-full ${
+                  isVoiceInputActive 
+                    ? 'bg-red-500 text-white hover:bg-red-600' 
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+                title={isVoiceInputActive ? 'Stop recording' : 'Start recording'}
+              >
+                <MicrophoneIcon className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => {
+                  if (isVoiceInputActive && recognitionRef.current) {
+                    recognitionRef.current.stop();
+                  }                  
+                  sendMessage(userInput);
+                  setUserInput('');
+                }}
+                disabled={isLoading || !userInput.trim()}
+                className={`p-2 rounded-full ${
+                  isLoading || !userInput.trim()
+                    ? 'bg-gray-100 text-gray-400'
+                    : 'bg-blue-500 text-white hover:bg-blue-600'
+                }`}
+              >
+                <PaperAirplaneIcon className="w-5 h-5" />
+              </button>
             </div>
-          )}
-          
+          </div>
+             
           <p className="text-xs text-gray-500 mt-2 text-center">
             AI Assistant may produce inaccurate information. Consider verifying important info.
           </p>
@@ -280,6 +380,12 @@ const Chat = () => {
       </div>
     </div>
   );
+
+  function formatTime(seconds: number) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  }
 };
 
 export default Chat;

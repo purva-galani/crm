@@ -86,7 +86,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     textarea.style.height = `${Math.min(textarea.scrollHeight, 180)}px`;
   };
 
-  const defaultHeight = Math.min(messageLines, 7) * 20; // Approximate line height of 20px per line.
+  const defaultHeight = Math.min(messageLines, 7) * 20;
 
   return (
     <>
@@ -143,6 +143,13 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
               setEditedMessage(e.target.value);
               autoResizeTextarea(e);  // Auto resize as the user types
             }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                onEdit?.(editedMessage);
+                setIsEditing(false);
+              }
+            }}            
             className="w-full text-sm text-black p-4 border border-gray-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
             rows={1}
             autoFocus
