@@ -3,9 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ChatBubble from '../../components/ChatBubble';
 import axios from 'axios';
-import { PaperAirplaneIcon, ArrowPathIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
+import { PaperAirplaneIcon, ArrowPathIcon, ChevronDownIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import Image from 'next/image';
-import { MicrophoneIcon, PaperClipIcon } from '@heroicons/react/24/solid';
+import { MicrophoneIcon, PaperClipIcon, PlusIcon } from '@heroicons/react/24/solid';
 
 declare global {
   interface Window {
@@ -26,6 +26,14 @@ interface SpeechRecognition extends EventTarget {
   stop: () => void;
 }
 
+interface UploadedFile {
+  id: string;
+  name: string;
+  type: 'image' | 'file';
+  url: string;
+  preview?: string;
+}
+
 const Chat = () => {
   const [messages, setMessages] = useState<{ sender: string; message: string }[]>([]);
   const [userInput, setUserInput] = useState('');
@@ -40,6 +48,8 @@ const Chat = () => {
   const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const [scrollLockIndex, setScrollLockIndex] = useState<number | null>(null);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (editMessageRef.current) {
@@ -236,6 +246,88 @@ const Chat = () => {
     };
   }, []);
 
+  const extractTextFromFile = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+  
+    try {
+      const response = await axios.post(
+        'http://localhost:8000/api/v1/chatbot/extract-text',
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      );
+      return response.data.text;
+    } catch (error) {
+      console.error('Text extraction error:', error);
+      return null;
+    }
+  };
+  
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+  
+    setIsLoading(true);
+    
+    try {
+      for (const file of Array.from(files)) {
+        // For images and files that need text extraction
+        if (file.type.startsWith('image/') || 
+            file.type === 'application/pdf' || 
+            file.type.includes('word') || 
+            file.type === 'text/plain') {
+          const extractedText = await extractTextFromFile(file);
+          if (extractedText) {
+            setUserInput(prev => `${prev}\n\n[From ${file.name}]:\n${extractedText}`);
+          }
+        } else {
+          // For other files, just upload them as attachments
+          const fileType = file.type.startsWith('image/') ? 'image' : 'file';
+          const fileId = Date.now().toString() + Math.random().toString(36).substring(2);
+          const fileUrl = URL.createObjectURL(file);
+          
+          setUploadedFiles(prev => [...prev, {
+            id: fileId,
+            name: file.name,
+            type: fileType,
+            url: fileUrl,
+            preview: fileType === 'image' ? fileUrl : undefined
+          }]);
+        }
+      }
+    } catch (error) {
+      console.error('File processing error:', error);
+    } finally {
+      setIsLoading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+  
+  const removeFile = (id: string) => {
+    setUploadedFiles(prev => prev.filter(file => file.id !== id));
+  };
+  
+  const handleSendWithFiles = () => {
+    if (isVoiceInputActive && recognitionRef.current) {
+      recognitionRef.current.stop();
+    }
+  
+    // Create a message that includes both text and files
+    const messageContent = {
+      text: userInput,
+      files: uploadedFiles
+    };
+  
+    sendMessage(JSON.stringify(messageContent));
+    setUserInput('');
+    setUploadedFiles([]);
+  };
+
   return (
     <div className="flex flex-col h-screen bg-gray-50">
       {/* Header */}
@@ -316,6 +408,41 @@ const Chat = () => {
       <div className="p-4 border-t border-gray-200 bg-white">
         <div className="max-w-3xl mx-auto w-full">
           <div className="mb-2">
+            {uploadedFiles.length > 0 && (
+              <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="flex flex-wrap gap-2">
+                  {uploadedFiles.map((file) => (
+                    <div key={file.id} className="relative group">
+                      {file.type === 'image' ? (
+                        <div className="w-20 h-20 rounded-md overflow-hidden border border-gray-200">
+                          <img 
+                            src={file.preview} 
+                            alt={file.name}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all duration-200 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                            <span className="text-white text-xs text-center p-1 break-all">{file.name}</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="w-40 p-2 bg-white rounded-md border border-gray-200 flex items-center">
+                          <div className="w-6 h-6 bg-gray-100 rounded flex items-center justify-center mr-2">
+                            <PaperClipIcon className="w-3 h-3 text-gray-500" />
+                          </div>
+                          <span className="text-xs truncate">{file.name}</span>
+                        </div>
+                      )}
+                      <button
+                        onClick={() => removeFile(file.id)}
+                        className="absolute -top-2 -right-2 bg-gray-200 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <XMarkIcon className="w-3 h-3 text-gray-700" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <textarea
               ref={textareaRef}
               rows={1}
@@ -330,9 +457,27 @@ const Chat = () => {
           
           <div className="flex items-center justify-between">
             <div className="flex space-x-2">
-              <button className="p-2 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200">
-                <PaperClipIcon className="w-5 h-5" />
-              </button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileUpload}
+              className="hidden"
+              multiple
+              accept="image/*,.pdf,.doc,.docx,.txt"
+            />
+
+            <button 
+              onClick={() => fileInputRef.current?.click()}
+              className="p-2 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 relative"
+              title="Text extraction only. Upload files and more (Max 50, 100MB each)"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <ArrowPathIcon className="w-5 h-5 animate-spin" />
+              ) : (
+                <PlusIcon className="w-5 h-5" />
+              )}
+            </button>
             </div>
             
             <div className="flex items-center space-x-2">
@@ -354,16 +499,10 @@ const Chat = () => {
                 <MicrophoneIcon className="w-5 h-5" />
               </button>
               <button
-                onClick={() => {
-                  if (isVoiceInputActive && recognitionRef.current) {
-                    recognitionRef.current.stop();
-                  }                  
-                  sendMessage(userInput);
-                  setUserInput('');
-                }}
-                disabled={isLoading || !userInput.trim()}
+                onClick={handleSendWithFiles}
+                disabled={isLoading || (!userInput.trim() && uploadedFiles.length === 0)}
                 className={`p-2 rounded-full ${
-                  isLoading || !userInput.trim()
+                  isLoading || (!userInput.trim() && uploadedFiles.length === 0)
                     ? 'bg-gray-100 text-gray-400'
                     : 'bg-blue-500 text-white hover:bg-blue-600'
                 }`}

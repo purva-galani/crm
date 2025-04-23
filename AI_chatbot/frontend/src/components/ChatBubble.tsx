@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { FiCopy, FiCheck, FiEdit3 } from 'react-icons/fi';
 import { PropsWithChildren } from 'react';
+import { PaperClipIcon } from '@heroicons/react/24/solid';
+
+interface UploadedFile {
+  id: string;
+  name: string;
+  type: 'image' | 'file';
+  url: string;
+  preview?: string;
+}
 
 interface ChatBubbleProps {
   sender: 'user' | 'ai';
@@ -23,12 +32,11 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   const [editedMessage, setEditedMessage] = useState(
     typeof message === 'string' ? message : ''
   );
-  const [messageLines, setMessageLines] = useState(1); // To track the number of lines in the message
+  const [messageLines, setMessageLines] = useState(1);
 
   useEffect(() => {
     if (isEditing) {
       setEditedMessage(typeof message === 'string' ? message : '');
-      // Calculate number of lines based on the message content
       setMessageLines(getLineCount(typeof message === 'string' ? message : ''));
     }
   }, [isEditing, message]);
@@ -88,6 +96,52 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
 
   const defaultHeight = Math.min(messageLines, 7) * 20;
 
+  const renderMessageContent = () => {
+    if (typeof message !== 'string') {
+      return message;
+    }
+
+    try {
+      const parsedMessage = JSON.parse(message);
+      if (parsedMessage.text || parsedMessage.files) {
+        return (
+          <div>
+            {parsedMessage.text && <div className="mb-2">{parsedMessage.text}</div>}
+            {parsedMessage.files?.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {parsedMessage.files.map((file: UploadedFile) => (
+                  <div key={file.id} className="max-w-xs">
+                    {file.type === 'image' ? (
+                      <img 
+                        src={file.url} 
+                        alt={file.name}
+                        className="max-h-40 rounded-md border border-gray-200"
+                      />
+                    ) : (
+                      <a 
+                        href={file.url} 
+                        download={file.name}
+                        className="flex items-center p-2 bg-white/20 rounded-md border border-white/30 hover:bg-white/30"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <PaperClipIcon className="w-4 h-4 mr-2" />
+                        <span className="text-xs truncate">{file.name}</span>
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      }
+      return message;
+    } catch {
+      return message;
+    }
+  };
+
   return (
     <>
       <div className={`flex mb-6 ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -130,7 +184,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
                 : 'bg-white text-gray-800 border border-gray-100 rounded-bl-none self-start'
             }`}
           >
-            <div>{message}</div>
+            {renderMessageContent()}
           </div>
         </div>
       </div>
@@ -141,7 +195,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             value={editedMessage}
             onChange={(e) => {
               setEditedMessage(e.target.value);
-              autoResizeTextarea(e);  // Auto resize as the user types
+              autoResizeTextarea(e);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -176,7 +230,6 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           </div>
         </div>
       )}
-
     </>
   );
 };
