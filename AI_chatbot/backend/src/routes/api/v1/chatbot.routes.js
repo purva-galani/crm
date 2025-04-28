@@ -7,4 +7,4 @@ const upload = multer({ dest: 'uploads/' });
 router.post("/chat", chatbotController.chatWithAI);
 router.post("/extract-text", upload.single('file'), chatbotController.extractTextFromFile);
 
-module.exports = router;
+module.exports = router;//chatbot.routes.js.....//tessreact-old

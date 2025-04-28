@@ -3,15 +3,25 @@ const ChatMessage = require('../model/chatMessage.model');
 // Save a new chat message
 const saveMessage = async (req, res) => {
   try {
-    const { sender, content } = req.body;
+    const { sender, content, chatId } = req.body;
+
+    // For the first message in a chat, set the chat title
+    let chatTitle = null;
+    if (sender === 'user') {
+      const chatMessageCount = await ChatMessage.countDocuments({ chatId });
+      if (chatMessageCount === 0) {
+        chatTitle = content.substring(0, 50); // Use first 50 chars as title
+      }
+    }
 
     const newMessage = new ChatMessage({
       sender,
       content,
+      chatId,
+      chatTitle,
     });
 
     await newMessage.save();
-
     res.status(200).json(newMessage);
   } catch (error) {
     res.status(500).json({ message: 'Error saving message', error });
@@ -21,7 +31,10 @@ const saveMessage = async (req, res) => {
 // Get all chat messages
 const getMessages = async (req, res) => {
   try {
-    const messages = await ChatMessage.find().sort({ timestamp: 1 }); // Sort by timestamp ascending
+    const { chatId } = req.query;
+    const query = chatId ? { chatId } : {};
+    
+    const messages = await ChatMessage.find(query).sort({ timestamp: 1 });
     res.status(200).json(messages);
   } catch (error) {
     res.status(500).json({ message: 'Error fetching messages', error });

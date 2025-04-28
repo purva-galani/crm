@@ -1,45 +1,109 @@
 // components/ChatSidebar.tsx
-"use client";
+import React from 'react';
+import { ArrowPathIcon, PlusIcon } from '@heroicons/react/24/outline';
+import Image from 'next/image';
 
-import { useEffect, useState } from "react";
-import axios from "axios";
-import { format } from "date-fns";
+interface SidebarProps {
+  isOpen: boolean;
+  toggleSidebar: () => void;
+  chats: Array<{ id: string; title: string }>;
+  currentChatId: string | null;
+  onNewChat: () => void;
+  onSelectChat: (id: string) => void;
+  isLoading: boolean;
+}
 
-type Message = {
-  _id: string;
-  sender: string;
-  content: string;
-  timestamp: string;
-  edited: boolean;
-  sessionId?: string;
-};
-
-export default function ChatSidebar({ onSelectMessage }: { onSelectMessage: (msg: Message) => void }) {
-  const [messages, setMessages] = useState<Message[]>([]);
-
-  useEffect(() => {
-    axios.get("/api/chat/getmessages").then((res) => {
-      setMessages(res.data);
-    });
-  }, []);
-
+const Sidebar: React.FC<SidebarProps> = ({
+  isOpen,
+  toggleSidebar,
+  chats,
+  currentChatId,
+  onNewChat,
+  onSelectChat,
+  isLoading,
+}) => {
   return (
-    <div className="w-64 bg-gray-900 text-white h-full overflow-y-auto border-r border-gray-800">
-      <h2 className="text-xl font-bold p-4 border-b border-gray-700">Chat History</h2>
-      <ul>
-        {messages.map((msg) => (
-          <li
-            key={msg._id}
-            onClick={() => onSelectMessage(msg)}
-            className="p-4 hover:bg-gray-800 cursor-pointer border-b border-gray-800"
-          >
-            <div className="text-sm text-gray-400">
-              {format(new Date(msg.timestamp), "MMM d, HH:mm")}
+    <div
+      className={`fixed inset-y-0 left-0 transform ${
+        isOpen ? 'translate-x-0' : '-translate-x-full'
+      } w-64 bg-white border-r border-gray-200 transition-transform duration-300 ease-in-out z-50`}
+    >
+      <div className="flex flex-col h-full p-4">
+        {/* Sidebar Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-3">
+            <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
+              <Image src="/logo.png" alt="" width={150} height={50} className="w-full h-auto max-w-[150px]" />
             </div>
-            <div className="truncate">{msg.content}</div>
-          </li>
-        ))}
-      </ul>
+            <h1 className="text-lg font-semibold text-gray-800">AI Assistant</h1>
+          </div>
+          <button
+            onClick={toggleSidebar}
+            className="p-2 rounded-full hover:bg-gray-100"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-5 w-5 text-gray-500"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fillRule="evenodd"
+                d="M15.707 15.707a1 1 0 01-1.414 0l-5-5a1 1 0 010-1.414l5-5a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 010 1.414z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </button>
+        </div>
+
+        {/* New Chat Button */}
+        <button
+          onClick={onNewChat}
+          disabled={isLoading}
+          className="flex items-center justify-center w-full px-4 py-2 mb-4 text-sm font-medium text-white bg-blue-500 rounded-md hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <PlusIcon className="w-5 h-5 mr-2" />
+          New Chat
+        </button>
+
+        {/* Chat History */}
+        <div className="flex-1 overflow-y-auto">
+          <h2 className="px-2 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+            Chat History
+          </h2>
+          <div className="space-y-1">
+            {chats.map((chat) => (
+              <button
+                key={chat.id} 
+                onClick={() => onSelectChat(chat.id)}
+                className={`flex items-center w-full px-3 py-2 text-sm rounded-md text-left ${
+                  currentChatId === chat.id
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <span className="truncate">{chat.title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Status and Refresh */}
+        <div className="flex items-center justify-between pt-4 mt-auto border-t border-gray-200">
+          <p className="text-xs text-gray-500">
+            {isLoading ? 'Typing...' : 'Online'}
+          </p>
+          <button
+            onClick={onNewChat}
+            className="p-2 text-gray-500 hover:text-gray-700"
+            title="Refresh"
+          >
+            <ArrowPathIcon className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
     </div>
   );
-}
+};
+
+export default Sidebar;

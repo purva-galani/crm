@@ -1121,3 +1121,22 @@ const Chat = () => {
 };
 
 export default Chat;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const MAX_TEXT_LENGTH = 10000; // ~10k characters
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB

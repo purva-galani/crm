@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 
+// chatMessage.model.js
 const chatMessageSchema = new mongoose.Schema({
   sender: {
     type: String,
@@ -17,6 +18,14 @@ const chatMessageSchema = new mongoose.Schema({
   edited: {
     type: Boolean,
     default: false,
+  },
+  chatId: {
+    type: String,
+    required: true,
+    index: true,
+  },
+  chatTitle: {
+    type: String,
   },
 });
 

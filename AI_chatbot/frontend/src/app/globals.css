@@ -321,18 +321,24 @@ body {
   }
 }
 
-/* Add to your global CSS */
+/* For file/image previews in input area */
 .file-preview-container {
-  max-height: 200px;
-  overflow-y: auto;
+  @apply flex flex-wrap gap-2 mb-2;
 }
 
 .file-preview-item {
+  @apply relative border rounded-lg overflow-hidden;
   transition: all 0.2s ease;
 }
 
 .file-preview-item:hover {
-  transform: translateY(-2px);
+  @apply shadow-md;
+}
+
+/* For chat bubbles */
+.chat-file-grid {
+  @apply grid gap-2;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 }
 
 /* Add to your global CSS */
@@ -348,4 +354,32 @@ body {
 .file-name-overlay {
   transition: all 0.2s ease;
   word-break: break-all;
+}
+
+/* Sidebar transition */
+.sidebar-transition {
+  transition: transform 0.3s ease-in-out;
+}
+
+/* Chat area transition */
+.chat-area-transition {
+  transition: margin-left 0.3s ease-in-out;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
 }
