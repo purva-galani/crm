@@ -52,10 +52,10 @@ const LoginScreen = () => {
             Alert.alert('Error', 'Password must contain an uppercase letter, number, and special character');
         } else {
             try {
-                // Create session with Appwrite
-                const session = await account.createEmailSession(email, password);
-    
+                const session = await account.createEmailPasswordSession(email, password);
                 console.log('Login Success:', session);
+                const user = await account.get();
+                console.log('Current user:', user);
                 Alert.alert('Success', `Logged in as ${email}`);
                 resetFields();
                 router.replace('/home');
@@ -87,18 +87,6 @@ const LoginScreen = () => {
             }
         }
     };  
-    
-    useEffect(() => {
-        const getUser = async () => {
-            try {
-                const user = await account.get();
-                console.log('Logged in user:', user);
-            } catch (error) {
-                console.log('No user logged in');
-            }
-        };
-        getUser();
-    }, []);
     
     const handleForgotPassword = () => {
         setForgotModalVisible(true);

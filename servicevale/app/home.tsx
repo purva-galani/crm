@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Dimensions, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { AntDesign, MaterialIcons } from '@expo/vector-icons';
+import { account } from '../lib/appwrite';
 
 const { width } = Dimensions.get('window');
 
@@ -23,14 +24,36 @@ const HomeScreen = () => {
     { id: '8', title: 'Tire Replacement - Car H', status: 'Completed' }
   ];
 
+  const handleLogout = async () => {
+    try {
+      await account.deleteSession('current'); // Delete the current session
+      Alert.alert('Logged Out', 'You have been successfully logged out');
+      router.replace('/'); // Navigate back to login screen
+    } catch (error) {
+      console.error('Logout Error:', error);
+      Alert.alert('Error', 'Failed to logout. Please try again.');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Service Dashboard</Text>
-          <TouchableOpacity style={styles.notificationIcon}>
-            <MaterialIcons name="notifications" size={24} color="#fff" />
-          </TouchableOpacity>
+          <View style={styles.headerIcons}>
+            <TouchableOpacity 
+              style={[styles.notificationIcon, { marginRight: 10 }]}
+              onPress={() => console.log('Notifications pressed')}
+            >
+              <MaterialIcons name="notifications" size={24} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.logoutIcon}
+              onPress={handleLogout}
+            >
+              <MaterialIcons name="logout" size={24} color="#fff" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.revenueContainer}>
@@ -140,6 +163,27 @@ const HomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
+
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  headerIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  notificationIcon: {
+    backgroundColor: '#3498db',
+    borderRadius: 20,
+    padding: 8,
+  },
+  logoutIcon: {
+    backgroundColor: '#e74c3c',
+    borderRadius: 20,
+    padding: 8,
+  },
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
