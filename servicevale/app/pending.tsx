@@ -31,7 +31,10 @@ const PendingServicesScreen = () => {
       const response = await databases.listDocuments(
         DATABASE_ID,
         COLLECTION_ID,
-        [Query.equal('status', 'pending')]
+        [
+          Query.equal('status', 'pending'),
+          Query.orderDesc('$createdAt')
+        ]
       );
 
       const formattedServices = response.documents.map(doc => ({
@@ -54,7 +57,6 @@ const PendingServicesScreen = () => {
       setLoading(false);
     }
   };
-
 
   useEffect(() => {
     fetchServices();
@@ -123,7 +125,9 @@ const PendingServicesScreen = () => {
   };
 
   const renderServiceItem = ({ item }: { item: Service }) => (
-    <>
+      <TouchableOpacity
+        style={styles.serviceCard}
+        >
       <View style={styles.serviceHeader}>
         <Text style={styles.serviceType}>{item.serviceType}</Text>
         <View style={[styles.statusBadge, styles.pendingBadge]}>
@@ -149,7 +153,6 @@ const PendingServicesScreen = () => {
           <Text style={styles.detailText}>{item.phone}</Text>
         </View>
 
-
         <View style={styles.detailRow}>
           <MaterialCommunityIcons name="currency-inr" size={16} color="#6B7280" />
           <Text style={styles.detailText}>
@@ -160,8 +163,8 @@ const PendingServicesScreen = () => {
       </View>
 
       <View style={styles.serviceFooter}>
-        <Text style={styles.dateText}>{item.date}</Text>
         <Text style={styles.serviceBoyText}>Assigned to: {item.serviceBoy}</Text>
+        <Text style={styles.dateText}>{item.date}</Text>
       </View>
 
       <TouchableOpacity
@@ -170,7 +173,7 @@ const PendingServicesScreen = () => {
       >
         <Text style={styles.completeButtonText}>Mark as Completed</Text>
       </TouchableOpacity>
-    </>
+    </TouchableOpacity>
 
   );
 

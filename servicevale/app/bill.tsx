@@ -314,10 +314,13 @@ const handleSubmitBill = async () => {
                       {bill.status}
                     </Text>
                   </View>
+                  {bill.notes && <Text style={styles.billNotes}>{bill.notes}</Text>}
+                  <View style={styles.userFooter}>
                   <Text style={styles.billService}>{bill.serviceType} by {bill.serviceBoyName}</Text>
                   <Text style={styles.billDate}>
                     {new Date(bill.date).toLocaleDateString()}
                   </Text>
+                </View>
                 </TouchableOpacity>
               ))
             )}
@@ -333,6 +336,14 @@ const handleSubmitBill = async () => {
 };
 
 const styles = StyleSheet.create({
+  userFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 5,
+    paddingTop: 5,
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+  },
   billsContainer: {
   flex: 1,
   marginTop: 20,
@@ -599,3 +610,32 @@ billDate: {
 });
 
 export default BillPage;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
