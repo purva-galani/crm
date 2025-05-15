@@ -8,12 +8,12 @@ import { Query } from 'appwrite';
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = '681c429800281e8a99bd';
 
-type ServiceKey = 'ac' | 'washingmachine' | 'fridgerepair' | 'microwave';
+type ServiceKey = 'AC' | 'Washing Machine' | 'Fridge' | 'Microwave';
 
 const ServicePage = () => {
   const [modalVisible, setModalVisible] = useState(false);
-  const [allUsers, setAllUsers] = useState<{id: string, name: string}[]>([]);
-  const [selectedServiceType, setSelectedServiceType] = useState<ServiceKey>('ac');
+  const [allUsers, setAllUsers] = useState<{id: string, name: string, email: string}[]>([]);
+  const [selectedServiceType, setSelectedServiceType] = useState<ServiceKey>('AC');
   const router = useRouter();
 
   useEffect(() => {
@@ -27,7 +27,8 @@ const ServicePage = () => {
         
         const users = response.documents.map(doc => ({
           id: doc.$id,
-          name: doc.name
+          name: doc.name,
+          email: doc.email
         }));
         
         setAllUsers(users);
@@ -44,13 +45,14 @@ const ServicePage = () => {
     setModalVisible(true);
   };
 
-  const handleApplicantPress = (applicantId: string, applicantName: string) => {
+  const handleApplicantPress = (applicantId: string, applicantName: string, applicantEmail: string) => {
     setModalVisible(false);
     router.push({
       pathname: '/order',
       params: {
         applicantId,
         applicantName,
+        applicantEmail, // Add this
         serviceType: selectedServiceType,
       },
     });
@@ -62,40 +64,41 @@ const ServicePage = () => {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-<Modal
-  animationType="slide"
-  transparent={true}
-  visible={modalVisible}
-  onRequestClose={() => setModalVisible(false)}
->
-  <View style={styles.modalContainer}>
-    <View style={styles.modalContent}>
-      <Text style={styles.modalTitle}>Applicants for this service</Text>
-      {allUsers.length > 0 ? (
-        allUsers.map((user, index) => (
-          <TouchableOpacity key={index} onPress={() => handleApplicantPress(user.id, user.name)}>
-          <View style={styles.applicantItem}>
-            <Text style={styles.applicantName}>{user.name}</Text>
-          </View>
+  <Modal
+    animationType="slide"
+    transparent={true}
+    visible={modalVisible}
+    onRequestClose={() => setModalVisible(false)}
+  >
+    <View style={styles.modalContainer}>
+      <View style={styles.modalContent}>
+        <Text style={styles.modalTitle}>Applicants for this service</Text>
+        {allUsers.length > 0 ? (
+          allUsers.map((user, index) => (
+            <TouchableOpacity key={index} onPress={() => handleApplicantPress(user.id, user.name, user.email)}>
+            <View style={styles.applicantItem}>
+              <Text style={styles.applicantName}>{user.name}</Text>
+              <Text style={styles.applicantEmail}>{user.email}</Text>
+            </View>
+          </TouchableOpacity>
+          ))
+        ) : (
+          <Text style={styles.noApplicantsText}>No applicants yet</Text>
+        )}
+        
+        <TouchableOpacity   
+          style={styles.modalCloseButton}
+          onPress={() => setModalVisible(false)}
+        >
+          <Text style={styles.modalCloseButtonText}>Close</Text>
         </TouchableOpacity>
-        ))
-      ) : (
-        <Text style={styles.noApplicantsText}>No applicants yet</Text>
-      )}
-      
-      <TouchableOpacity   
-        style={styles.modalCloseButton}
-        onPress={() => setModalVisible(false)}
-      >
-        <Text style={styles.modalCloseButtonText}>Close</Text>
-      </TouchableOpacity>
+      </View>
     </View>
-  </View>
-</Modal>
+  </Modal>
 
       <View style={styles.serviceBox}>
         <View style={styles.imageContainer}>
-          <TouchableOpacity onPress={() => handleImagePress('ac')}>
+          <TouchableOpacity onPress={() => handleImagePress('AC')}>
             <Image
               source={require('../assets/images/ac.jpg')}
               style={styles.image}
@@ -114,7 +117,7 @@ const ServicePage = () => {
 
       <View style={styles.serviceBox}>
         <View style={styles.imageContainer}>
-          <TouchableOpacity onPress={() => handleImagePress('washingmachine')}>
+          <TouchableOpacity onPress={() => handleImagePress('Washing Machine')}>
             <Image
               source={require('../assets/images/washingmachine.jpg')}
               style={styles.image}
@@ -133,7 +136,7 @@ const ServicePage = () => {
 
       <View style={styles.serviceBox}>
         <View style={styles.imageContainer}>
-          <TouchableOpacity onPress={() => handleImagePress('fridgerepair')}>
+          <TouchableOpacity onPress={() => handleImagePress('Fridge')}>
             <Image
               source={require('../assets/images/fridgerepair.jpg')}
               style={styles.image}
@@ -152,7 +155,7 @@ const ServicePage = () => {
 
       <View style={styles.serviceBox}>
         <View style={styles.imageContainer}>
-          <TouchableOpacity onPress={() => handleImagePress('microwave')}>
+          <TouchableOpacity onPress={() => handleImagePress('Microwave')}>
             <Image
               source={require('../assets/images/microwave.jpg')}
               style={styles.image}
@@ -162,7 +165,7 @@ const ServicePage = () => {
         </View>
         <Text style={styles.title}>Microwave Repair:</Text>
         <Text style={styles.description}>
-          We fix microwave malfunctions promptly, ensuring your appliance heats and cooks efficiently without hassle.
+          We fix Microwave malfunctions promptly, ensuring your appliance heats and cooks efficiently without hassle.
         </Text>
         <TouchableOpacity style={styles.button} onPress={handleLearnMore}>
           <Text style={styles.buttonText}>Learn More</Text>
@@ -196,7 +199,7 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '100%',
     borderRadius: 10,
-    overflow: 'hidden', // Ensures the image respects the border radius
+    overflow: 'hidden', 
   },
   image: {
     width: '100%',
@@ -252,6 +255,10 @@ const styles = StyleSheet.create({
   applicantName: {
     fontSize: 16,
     color: '#007bff',
+  },
+  applicantEmail: {
+    fontSize: 14,
+    color: '#555',
   },
   noApplicantsText: {
     fontSize: 16,

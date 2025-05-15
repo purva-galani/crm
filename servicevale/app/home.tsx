@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Dimensions, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Dimensions, Alert, ActivityIndicator, Platform, StatusBar } from 'react-native';
 import { router } from 'expo-router';
 import { AntDesign, MaterialIcons } from '@expo/vector-icons';
 import { account, databases } from '../lib/appwrite';
@@ -8,7 +8,7 @@ import { Query } from 'appwrite';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = 'bill_ID';
-const ORDERS_COLLECTION_ID = '681d92600018a87c1478'; 
+const ORDERS_COLLECTION_ID = '681d92600018a87c1478';
 
 const { width } = Dimensions.get('window');
 
@@ -78,10 +78,10 @@ const HomeScreen = () => {
     try {
       setRefreshing(true);
       const orders = await databases.listDocuments(DATABASE_ID, ORDERS_COLLECTION_ID);
-      
+
       const pending = orders.documents.filter(o => o.status === 'pending').length;
       const completed = orders.documents.filter(o => o.status !== 'pending').length;
-      
+
       setPendingCount(pending);
       setCompletedCount(completed);
     } catch (error) {
@@ -117,7 +117,7 @@ const HomeScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView 
+      <ScrollView
         contentContainerStyle={styles.scrollContainer}
         refreshControl={
           <RefreshControl
@@ -131,13 +131,13 @@ const HomeScreen = () => {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Service Dashboard</Text>
           <View style={styles.headerIcons}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.notificationIcon, { marginRight: 10 }]}
               onPress={() => console.log('Notifications pressed')}
             >
               <MaterialIcons name="notifications" size={24} color="#fff" />
             </TouchableOpacity>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.logoutIcon}
               onPress={handleLogout}
             >
@@ -171,10 +171,10 @@ const HomeScreen = () => {
           <View style={[styles.card, styles.pendingCard]}>
             <View style={styles.cardHeader}>
               <MaterialIcons name="pending-actions" size={24} color="#e67e22" />
-              <Text style={styles.cardTitle}>Pending Services</Text>
+              <Text style={styles.cardTitle}>Pending    Services</Text>
             </View>
             <Text style={styles.cardCount}>{pendingCount}</Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.viewButton}
               onPress={() => router.push('/pending')}
             >
@@ -189,7 +189,7 @@ const HomeScreen = () => {
               <Text style={styles.cardTitle}>Completed Services</Text>
             </View>
             <Text style={styles.cardCount}>{completedCount}</Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.viewButton}
               onPress={() => router.push('/completed')}
             >
@@ -228,7 +228,6 @@ const HomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
-
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -251,8 +250,14 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+    backgroundColor: '#fff',
   },
+  content: {
+    flex: 1,
+    paddingHorizontal: 16,
+  },
+
   scrollContainer: {
     padding: 16,
     paddingBottom: 80,
@@ -378,18 +383,16 @@ const styles = StyleSheet.create({
   bottomBar: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 12,
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingBottom: Platform.OS === 'ios' ? 30 : 15,
     backgroundColor: '#fff',
     borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+    borderTopColor: '#ccc',
   },
   bottomButton: {
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
   },
   bottomButtonText: {
     fontSize: 12,

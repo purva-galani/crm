@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { databases } from '../lib/appwrite';
+import { account, databases } from '../lib/appwrite';
 import { ID } from 'appwrite';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
@@ -11,6 +11,7 @@ const COLLECTION_ID = '681d92600018a87c1478';
 
 type FormData = {
   serviceboyName: string;
+  serviceboyEmail: string;
   clientName: string;
   phoneNumber: string;
   address: string;
@@ -20,14 +21,21 @@ type FormData = {
 };
 
 const OrderScreen = () => {
-  const { applicantName, serviceType } = useLocalSearchParams<{
-    applicantName: string;
-    serviceType: string
+type CurrentUser = {
+  email: string;
+  [key: string]: any;
+};
+const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+const { applicantName, serviceType, applicantEmail } = useLocalSearchParams<{
+  applicantName: string;
+  serviceType: string;
+  applicantEmail: string;
   }>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
   const [formData, setFormData] = useState<FormData>({
     serviceboyName: applicantName || '',
+    serviceboyEmail: applicantEmail || '',
     clientName: '',
     phoneNumber: '',
     address: '',
@@ -35,6 +43,26 @@ const OrderScreen = () => {
     serviceType: serviceType || '',
     status: 'pending'
   });
+
+   useEffect(() => {
+    const fetchCurrentUser = async () => {
+      try {
+        const user = await account.get();
+        console.log('Current user:', user); // Debug log
+        setCurrentUser(user);
+        
+        setFormData(prev => ({
+          ...prev,
+        }));
+      } catch (error) {
+        console.error('Error fetching current user:', error);
+        Alert.alert('Error', 'Failed to load user data. Please login again.');
+        router.replace('/login');
+      }
+    };
+    
+    fetchCurrentUser();
+  }, []);
 
   const handleChange = (name: keyof FormData, value: string) => {
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -56,57 +84,30 @@ const OrderScreen = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async () => {
-    if (!validateForm()) {
-      return;
-    }
-
+const handleSubmit = async () => {
+    if (!validateForm()) return;
+    
     setIsSubmitting(true);
 
     try {
-      // Save order to Appwrite
       const response = await databases.createDocument(
         DATABASE_ID,
         COLLECTION_ID,
         ID.unique(),
         {
-          serviceboyName: formData.serviceboyName,
-          clientName: formData.clientName,
-          phoneNumber: formData.phoneNumber,
-          address: formData.address,
-          billAmount: formData.billAmount,
-          serviceType: formData.serviceType,
+          ...formData,
           status: 'pending'
-        }
+        },
       );
 
-      Alert.alert('Success', 'Order created successfully!');
-
-      // Navigate to pending orders screen
-      // In your handleSubmit function in OrderScreen:
-      router.push({
-        pathname: '/pending',
-        params: {
-          newService: JSON.stringify({  // Keep this consistent
-            id: response.$id,
-            serviceType: formData.serviceType,
-            clientName: formData.clientName,
-            address: formData.address,
-            phoneNumber: formData.phoneNumber,
-            billAmount: formData.billAmount,
-            status: 'pending',
-            serviceboyName: formData.serviceboyName,
-            createdAt: response.$createdAt
-          })
-        }
-      });
+      router.push('/pending');
     } catch (error) {
-      console.error('Error creating order:', error);
-      Alert.alert('Error', 'Failed to create order. Please try again.');
+      console.error('Order creation error:', error);
+      Alert.alert('Error', 'Failed to create order');
     } finally {
       setIsSubmitting(false);
     }
-  };
+};
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -122,6 +123,12 @@ const OrderScreen = () => {
             <Text style={styles.label}>Service Boy</Text>
             <View style={styles.readOnlyContainer}>
               <Text style={styles.readOnlyText}>{formData.serviceboyName}</Text>
+            </View>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Service Boy Email</Text>
+            <View style={styles.readOnlyContainer}>
+              <Text style={styles.readOnlyText}>{formData.serviceboyEmail}</Text>
             </View>
           </View>
           <View style={styles.field}>

@@ -1,1149 +1,412 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  View, Text, StyleSheet, FlatList, SafeAreaView, 
-  TouchableOpacity, Dimensions, Modal, TextInput, Alert 
-} from 'react-native';
-import { router } from 'expo-router';
-import { AntDesign, MaterialIcons, MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import { databases } from '../lib/appwrite';
-import { Query, ID } from 'appwrite';
-import { useLocalSearchParams } from 'expo-router';
+                // <View style={styles.header}>
+                //     <Text style={styles.headerTitle}>Service Dashboard</Text>
+                //     <TouchableOpacity style={styles.notificationIcon}>
+                //         <MaterialIcons name="notifications" size={24} color="#fff" />
+                //     </TouchableOpacity>
+                //     <TouchableOpacity
+                //         onPress={() => router.replace('/login')}
+                //         style={[styles.notificationIcon, { marginLeft: 10, backgroundColor: '#e74c3c' }]}
+                //     >
+                //         <MaterialIcons name="logout" size={24} color="#fff" />
+                //     </TouchableOpacity>
+                // </View>
 
-const { width } = Dimensions.get('window');
 
-const DATABASE_ID = '681c428b00159abb5e8b';
-const COLLECTION_ID = '681f3578000b1b1fa716';
 
-type Service = {
-  id: string;
-  title: string;
-  status: string;
-  serviceType: string;
-  clientName: string;
-  address: string;
-  phone: string;
-  amount: string;
-  serviceBoy?: string;
-  date: string;
-};
 
-const HomeScreen = () => {
-  const params = useLocalSearchParams();
-  const [completedServices, setCompletedServices] = useState<Service[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedService, setSelectedService] = useState<Service | null>(null);
-  const [isPaymentModalVisible, setIsPaymentModalVisible] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('cash');
-  const [cashGiven, setCashGiven] = useState('');
-  const [gstRate] = useState(0.25); // 25% GST
 
-  // Fetch completed services from Appwrite
-  const fetchCompletedServices = async () => {
-    try {
-      const response = await databases.listDocuments(
-        DATABASE_ID,
-        COLLECTION_ID,
-        [Query.equal('status', 'completed')]
-      );
 
-      const formattedServices = response.documents.map(doc => ({
-        id: doc.$id,
-        title: `${doc.serviceType} - ${doc.clientName}`,
-        status: doc.status,
-        serviceType: doc.serviceType,
-        clientName: doc.clientName,
-        address: doc.address,
-        phone: doc.phoneNumber,
-        amount: doc.billAmount,
-        serviceBoy: doc.serviceboyName,
-        date: new Date(doc.$createdAt).toLocaleString()
-      }));
 
-      setCompletedServices(formattedServices);
-    } catch (error) {
-      console.error('Error fetching completed services:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  const calculateGST = (amount: string) => {
-    const charge = parseFloat(amount) || 0;
-    return (charge * gstRate).toFixed(2);
-  };
 
-  const calculateTotal = (amount: string) => {
-    const charge = parseFloat(amount) || 0;
-    const gst = parseFloat(calculateGST(amount)) || 0;
-    return (charge + gst).toFixed(2);
-  };
 
-  const calculateChange = () => {
-    if (!selectedService) return '0.00';
-    const total = parseFloat(calculateTotal(selectedService.amount)) || 0;
-    const given = parseFloat(cashGiven) || 0;
-    return given > total ? (given - total).toFixed(2) : '0.00';
-  };
 
-  const handleSubmitBill = async () => {
-    if (!selectedService) return;
 
-    if (paymentMethod === 'cash' && (!cashGiven.trim() || isNaN(parseFloat(cashGiven)))) {
-      Alert.alert('Error', 'Please enter a valid cash amount');
-      return;
-    }
 
-    const billData = {
-      serviceType: selectedService.serviceType,
-      serviceBoyName: selectedService.serviceBoy || '',
-      customerName: selectedService.clientName,
-      address: selectedService.address,
-      contactNumber: selectedService.phone,
-      serviceCharge: selectedService.amount,
-      paymentMethod,
-      gst: calculateGST(selectedService.amount),
-      total: calculateTotal(selectedService.amount),
-      cashGiven: paymentMethod === 'cash' ? cashGiven : null,
-      change: paymentMethod === 'cash' ? calculateChange() : null,
-      date: new Date().toISOString()
-    };
 
-    try {
-      await databases.createDocument(
-        DATABASE_ID,
-        COLLECTION_ID,
-        ID.unique(),
-        billData
-      );
-      
-      Alert.alert('Success', 'Bill saved successfully!');
-      setIsPaymentModalVisible(false);
-      setCashGiven('');
-      // Optionally refresh your completed services list
-      fetchCompletedServices();
-    } catch (error) {
-      console.error('Error saving bill:', error);
-      Alert.alert('Error', 'Failed to save bill');
-    }
-  };
-
-  useEffect(() => {
-    fetchCompletedServices();
-
-    // Check for newly completed service from navigation params
-    if (params.completedService) {
-      try {
-        const newService = JSON.parse(params.completedService as string);
-        setCompletedServices(prev => [{
-          id: newService.id,
-          title: `${newService.serviceType} - ${newService.clientName}`,
-          status: 'Completed',
-          serviceType: newService.serviceType,
-          clientName: newService.clientName,
-          address: newService.address,
-          phone: newService.phone,
-          amount: newService.amount,
-          serviceBoy: newService.serviceBoy,
-          date: newService.date || 'Just now'
-        }, ...prev]);
-      } catch (error) {
-        console.error('Error parsing completed service:', error);
-      }
-    }
-  }, [params.completedService]);
-
-  const renderServiceCard = ({ item }: { item: Service }) => (
-    <TouchableOpacity
-      style={styles.serviceCard}
-      onPress={() => {
-        setSelectedService(item);
-        setIsPaymentModalVisible(true);
-      }}
-    >
-    <View style={styles.serviceHeader}>
-      <Text style={styles.serviceType}>{item.title}</Text>
-      <View style={[styles.statusBadge, styles.completedBadge]}>
-        <Text style={styles.statusText}>Completed</Text>
-      </View>
-    </View>
-    <View style={styles.serviceDetails}>
-      <View style={styles.detailRow}>
-        <MaterialIcons name="person" size={16} color="#6B7280" />
-        <Text style={styles.detailText}>{item.clientName}</Text>
-      </View>
-      <View style={styles.detailRow}>
-        <MaterialIcons name="location-on" size={16} color="#6B7280" />
-        <Text style={styles.detailText} numberOfLines={1} ellipsizeMode="tail">
-          {item.address}
-        </Text>
-      </View>
-      <View style={styles.detailRow}>
-        <MaterialIcons name="phone" size={16} color="#6B7280" />
-        <Text style={styles.detailText}>{item.phone}</Text>
-      </View>
-      <View style={styles.detailRow}>
-        <MaterialCommunityIcons name="currency-inr" size={16} color="#6B7280" />
-        <Text style={styles.detailText}>{Number(item.amount).toLocaleString('en-IN')}</Text>
-      </View>
-    </View>
-    <View style={styles.serviceFooter}>
-      <Text style={styles.dateText}>{item.date}</Text>
-      <Text style={styles.serviceBoyText}>Assigned to: {item.serviceBoy}</Text>
-    </View>
-  </TouchableOpacity>
-);
-
-  return (
-    <SafeAreaView style={styles.container}>
-     {completedServices.length > 0 ? (
-            <FlatList
-              data={completedServices}
-              renderItem={renderServiceCard}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={styles.listContainer}
-              showsVerticalScrollIndicator={false}
-            />
-          ) : (
-            <View style={styles.emptyState}>
-              <MaterialIcons name="pending-actions" size={48} color="#9CA3AF" />
-              <Text style={styles.emptyText}>No pending services</Text>
-              <Text style={styles.emptySubtext}>All your services are up to date</Text>
-            </View>
-          )}
-          <Modal
-        visible={isPaymentModalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setIsPaymentModalVisible(false)}
-      >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <TouchableOpacity 
-              style={styles.closeButton}
-              onPress={() => setIsPaymentModalVisible(false)}
-            >
-              <Ionicons name="close" size={24} color="#666" />
-            </TouchableOpacity>
-
-            <Text style={styles.modalTitle}>Generate Bill</Text>
-            
-            {selectedService && (
-              <>
-                <View style={styles.serviceInfo}>
-                  <Text style={styles.infoLabel}>Customer:</Text>
-                  <Text style={styles.infoText}>{selectedService.clientName}</Text>
-                  
-                  <Text style={styles.infoLabel}>Service:</Text>
-                  <Text style={styles.infoText}>{selectedService.serviceType}</Text>
-                  
-                  <Text style={styles.infoLabel}>Amount:</Text>
-                  <Text style={styles.infoText}>₹{selectedService.amount}</Text>
-                  
-                  <Text style={styles.infoLabel}>GST (25%):</Text>
-                  <Text style={styles.infoText}>₹{calculateGST(selectedService.amount)}</Text>
-                  
-                  <Text style={styles.infoLabel}>Total:</Text>
-                  <Text style={[styles.infoText, styles.totalText]}>
-                    ₹{calculateTotal(selectedService.amount)}
-                  </Text>
-                </View>
-
-                <Text style={styles.paymentMethodTitle}>Payment Method</Text>
-                <View style={styles.paymentMethodContainer}>
-                  <TouchableOpacity 
-                    style={[
-                      styles.paymentMethodButton,
-                      paymentMethod === 'cash' && styles.selectedPaymentMethod
-                    ]}
-                    onPress={() => setPaymentMethod('cash')}
-                  >
-                    <Text style={styles.paymentMethodText}>Cash</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity 
-                    style={[
-                      styles.paymentMethodButton,
-                      paymentMethod === 'upi' && styles.selectedPaymentMethod
-                    ]}
-                    onPress={() => setPaymentMethod('upi')}
-                  >
-                    <Text style={styles.paymentMethodText}>UPI</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {paymentMethod === 'cash' && (
-                  <View style={styles.cashInputContainer}>
-                    <Text style={styles.cashInputLabel}>Amount Received:</Text>
-                    <TextInput
-                      style={styles.cashInput}
-                      keyboardType="numeric"
-                      placeholder="Enter amount"
-                      value={cashGiven}
-                      onChangeText={setCashGiven}
-                    />
-                    {cashGiven && (
-                      <Text style={styles.changeText}>
-                        Change: ₹{calculateChange()}
-                      </Text>
-                    )}
-                  </View>
-                )}
-
-                {paymentMethod === 'upi' && (
-                  <View style={styles.upiContainer}>
-                    <Text style={styles.upiText}>Scan the QR code to pay</Text>
-                    {/* Add your UPI QR code image here if needed */}
-                  </View>
-                )}
-
-                <TouchableOpacity 
-                  style={styles.submitButton}
-                  onPress={handleSubmitBill}
-                >
-                  <Text style={styles.submitButtonText}>Generate Bill</Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
-  );
-};
-
-const styles = StyleSheet.create({
-   modalContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  modalContent: {
-    width: '90%',
-    backgroundColor: 'white',
-    borderRadius: 10,
-    padding: 20,
-    maxHeight: '80%',
-  },
-  closeButton: {
-    alignSelf: 'flex-end',
-    marginBottom: 10,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  serviceInfo: {
-    marginBottom: 20,
-  },
-  infoLabel: {
-    fontWeight: 'bold',
-    marginTop: 8,
-  },
-  infoText: {
-    marginLeft: 10,
-  },
-  totalText: {
-    fontWeight: 'bold',
-    fontSize: 18,
-    color: '#007bff',
-  },
-  paymentMethodTitle: {
-    fontWeight: 'bold',
-    marginTop: 10,
-    marginBottom: 10,
-  },
-  paymentMethodContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 20,
-  },
-  paymentMethodButton: {
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 5,
-    width: '45%',
-    alignItems: 'center',
-  },
-  selectedPaymentMethod: {
-    backgroundColor: '#007bff',
-    borderColor: '#007bff',
-  },
-  paymentMethodText: {
-    color: '#000',
-  },
-  selectedPaymentMethodText: {
-    color: '#fff',
-  },
-  cashInputContainer: {
-    marginBottom: 20,
-  },
-  cashInputLabel: {
-    marginBottom: 5,
-  },
-  cashInput: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 5,
-    padding: 10,
-    marginBottom: 10,
-  },
-  changeText: {
-    textAlign: 'right',
-    color: 'green',
-  },
-  upiContainer: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  upiText: {
-    marginBottom: 10,
-  },
-  submitButton: {
-    backgroundColor: '#007bff',
-    padding: 15,
-    borderRadius: 5,
-    alignItems: 'center',
-  },
-  submitButtonText: {
-    color: 'white',
-    fontWeight: 'bold',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
-  },
-  scrollContainer: {
-    padding: 16,
-    paddingBottom: 80,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#2c3e50',
-  },
-  notificationIcon: {
-    backgroundColor: '#3498db',
-    borderRadius: 20,
-    padding: 8,
-  },
-  revenueContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  revenueBox: {
-    width: '48%',
-    padding: 16,
-    borderRadius: 12,
-    elevation: 3,
-  },
-  dailyRevenue: {
-    backgroundColor: '#3498db',
-  },
-  monthlyRevenue: {
-    backgroundColor: '#2ecc71',
-  },
-  revenueTitle: {
-    fontSize: 16,
-    color: '#fff',
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  revenueAmount: {
-    fontSize: 22,
-    color: '#fff',
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  revenueTrend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  trendText: {
-    fontSize: 12,
-    color: '#fff',
-    marginLeft: 4,
-  },
-  tableContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    marginBottom: 16,
-    elevation: 2,
-    overflow: 'hidden',
-  },
-  tableWrapper: {
-    width: width - 32,
-  },
-  tableTitleContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    paddingBottom: 12,
-  },
-  tableTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#2c3e50',
-  },
-  viewAllText: {
-    color: '#3498db',
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  tableHeader: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-    backgroundColor: '#f8f9fa',
-  },
-  tableHeaderCell: {
-    paddingRight: 8,
-  },
-  tableHeaderText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#7f8c8d',
-  },
-  tableRow: {
-    flexDirection: 'row',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f5f5f5',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-  },
-  tableCell: {
-    paddingRight: 8,
-  },
-  tableData: {
-    fontSize: 14,
-    color: '#34495e',
-  },
-  idColumn: {
-    width: 40,
-  },
-  serviceColumn: {
-    width: width - 160, // Adjust based on your needs
-  },
-  actionColumn: {
-    width: 60,
-  },
-  bottomBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-  },
-  bottomButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bottomButtonText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#3498db',
-    marginTop: 4,
-  },
-  listContainer: {
-    padding: 16,
-  },
-
-  serviceCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-
-  serviceHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-
-  serviceType: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-  },
-
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-
-  completedBadge: {
-    backgroundColor: '#D1FAE5',
-  },
-
-  statusText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#065F46',
-  },
-
-  serviceFooter: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    paddingTop: 12,
-  },
-
-  viewButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  viewText: {
-    marginLeft: 6,
-    color: '#2563EB',
-    fontWeight: '500',
-    fontSize: 14,
-  },
-  emptyState: {
-    padding: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#6B7280',
-    marginTop: 10,
-  },
-  serviceDetails: {
-    marginBottom: 12,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  detailText: {
-    fontSize: 14,
-    color: '#374151',
-    marginLeft: 8,
-  },
-  dateText: {
-    fontSize: 12,
-    color: '#6B7280',
-  },
-  serviceBoyText: {
-    fontSize: 12,
-    color: '#6B7280',
-    fontStyle: 'italic',
-  },
-  pendingBadge: {
-    backgroundColor: '#FEF3C7',
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: '#9CA3AF',
-    marginTop: 8,
-  },
-});
-
-export default HomeScreen;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// import React, { useState, useEffect } from 'react';
-// import { View, Text, StyleSheet, FlatList, SafeAreaView, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
+//                 import React, { useEffect, useState } from 'react';
+// import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Dimensions, Alert, RefreshControl } from 'react-native';
 // import { router } from 'expo-router';
-// import { AntDesign, MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
-// import { databases } from '../lib/appwrite';
+// import { AntDesign, MaterialIcons } from '@expo/vector-icons';
+// import { account, databases } from '../../lib/appwrite';
 // import { Query } from 'appwrite';
-// import { useLocalSearchParams } from 'expo-router';
+
+// const DATABASE_ID = '681c428b00159abb5e8b';
+// const COLLECTION_ID = 'bill_ID';
+// const ORDERS_COLLECTION_ID = '681d92600018a87c1478';
 
 // const { width } = Dimensions.get('window');
 
-// const DATABASE_ID = '681c428b00159abb5e8b';
-// const COLLECTION_ID = '681d92600018a87c1478';
-
-// type Service = {
-//   id: string;
-//   title: string;
-//   status: string;
-//   serviceType: string;
-//   clientName: string;
-//   address: string;
-//   phone: string;
-//   amount: string;
-//   serviceBoy?: string;
-//   date: string;
-// };
 // const HomeScreen = () => {
-//   const params = useLocalSearchParams();
-//   const [completedServices, setCompletedServices] = useState<Service[]>([]);
-//   const [loading, setLoading] = useState(true);
+//     const [dailyRevenue, setDailyRevenue] = useState(0);
+//     const [monthlyRevenue, setMonthlyRevenue] = useState(0);
+//     const [pendingCount, setPendingCount] = useState(0);
+//     const [completedCount, setCompletedCount] = useState(0);
+//     const [isLoading, setIsLoading] = useState(true);
+//     const [refreshing, setRefreshing] = useState(false);
 
-//   // Fetch completed services from Appwrite
-//   const fetchCompletedServices = async () => {
-//     try {
-//       const response = await databases.listDocuments(
-//         DATABASE_ID,
-//         COLLECTION_ID,
-//         [Query.equal('status', 'completed')]
-//       );
+//     const handleLogout = async () => {
+//         try {
+//           await account.deleteSession('current');
+//           Alert.alert('Logged Out', 'You have been successfully logged out');
+//           router.replace('/');
+//         } catch (error) {
+//           console.error('Logout Error:', error);
+//           Alert.alert('Error', 'Failed to logout. Please try again.');
+//         }
+//     };
 
-//       const formattedServices = response.documents.map(doc => ({
-//         id: doc.$id,
-//         title: `${doc.serviceType} - ${doc.clientName}`,
-//         status: doc.status,
-//         serviceType: doc.serviceType,
-//         clientName: doc.clientName,
-//         address: doc.address,
-//         phone: doc.phoneNumber,
-//         amount: doc.billAmount,
-//         serviceBoy: doc.serviceboyName,
-//         date: new Date(doc.$createdAt).toLocaleString()
-//       }));
+//     const fetchRevenueData = async () => {
+//         try {
+//         const today = new Date();
+//         const startOfDay = new Date(today.setHours(0, 0, 0, 0)).toISOString();
+//         const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString();
 
-//       setCompletedServices(formattedServices);
-//     } catch (error) {
-//       console.error('Error fetching completed services:', error);
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
+//         // Fetch today's bills
+//         const dailyBills = await databases.listDocuments(
+//             DATABASE_ID,
+//             COLLECTION_ID,
+//             [
+//             Query.greaterThanEqual('date', startOfDay),
+//             Query.orderDesc('date')
+//             ]
+//         );
 
+//         // Fetch this month's bills
+//         const monthlyBills = await databases.listDocuments(
+//             DATABASE_ID,
+//             COLLECTION_ID,
+//             [
+//             Query.greaterThanEqual('date', startOfMonth),
+//             Query.orderDesc('date')
+//             ]
+//         );
 
-//   useEffect(() => {
-//     fetchCompletedServices();
+//         // Calculate daily revenue
+//         const dailyTotal = dailyBills.documents.reduce((sum, bill) => {
+//             return sum + parseFloat(bill.total || 0);
+//         }, 0);
 
-//     // Check for newly completed service from navigation params
-//     if (params.completedService) {
-//       try {
-//         const newService = JSON.parse(params.completedService as string);
-//         setCompletedServices(prev => [{
-//           id: newService.id,
-//           title: `${newService.serviceType} - ${newService.clientName}`,
-//           status: 'Completed',
-//           serviceType: newService.serviceType,
-//           clientName: newService.clientName,
-//           address: newService.address,
-//           phone: newService.phone,
-//           amount: newService.amount,
-//           serviceBoy: newService.serviceBoy,
-//           date: newService.date || 'Just now'
-//         }, ...prev]);
-//       } catch (error) {
-//         console.error('Error parsing completed service:', error);
-//       }
-//     }
-//   }, [params.completedService]);
+//         // Calculate monthly revenue
+//         const monthlyTotal = monthlyBills.documents.reduce((sum, bill) => {
+//             return sum + parseFloat(bill.total || 0);
+//         }, 0);
 
-//  const renderServiceCard = ({ item }: { item: Service }) => (
-//   <TouchableOpacity
-//     style={styles.serviceCard}
-//     onPress={() => {
-//       router.push({
-//         pathname: '/bill',
-//         params: {
-//           serviceData: JSON.stringify({
-//             serviceType: item.serviceType,
-//             serviceBoyName: item.serviceBoy,
-//             customerName: item.clientName,
-//             address: item.address,
-//             contactNumber: item.phone,
-//             serviceCharge: item.amount
-//           }),
-//         },
-//       });
-//     }}
-//   >
-//     <View style={styles.serviceHeader}>
-//       <Text style={styles.serviceType}>{item.title}</Text>
-//       <View style={[styles.statusBadge, styles.completedBadge]}>
-//         <Text style={styles.statusText}>Completed</Text>
-//       </View>
-//     </View>
-//     <View style={styles.serviceDetails}>
-//       <View style={styles.detailRow}>
-//         <MaterialIcons name="person" size={16} color="#6B7280" />
-//         <Text style={styles.detailText}>{item.clientName}</Text>
-//       </View>
-//       <View style={styles.detailRow}>
-//         <MaterialIcons name="location-on" size={16} color="#6B7280" />
-//         <Text style={styles.detailText} numberOfLines={1} ellipsizeMode="tail">
-//           {item.address}
-//         </Text>
-//       </View>
-//       <View style={styles.detailRow}>
-//         <MaterialIcons name="phone" size={16} color="#6B7280" />
-//         <Text style={styles.detailText}>{item.phone}</Text>
-//       </View>
-//       <View style={styles.detailRow}>
-//         <MaterialCommunityIcons name="currency-inr" size={16} color="#6B7280" />
-//         <Text style={styles.detailText}>{Number(item.amount).toLocaleString('en-IN')}</Text>
-//       </View>
-//     </View>
-//     <View style={styles.serviceFooter}>
-//       <Text style={styles.dateText}>{item.date}</Text>
-//       <Text style={styles.serviceBoyText}>Assigned to: {item.serviceBoy}</Text>
-//     </View>
-//   </TouchableOpacity>
-// );
+//         setDailyRevenue(dailyTotal);
+//         setMonthlyRevenue(monthlyTotal);
+//         } catch (error) {
+//         console.error('Error fetching revenue data:', error);
+//         }
+//     };
+//     const fetchOrders = async () => {
+//         try {
+//             setRefreshing(true);
+//             const orders = await databases.listDocuments(DATABASE_ID, ORDERS_COLLECTION_ID);
+      
+//             const pending = orders.documents.filter(o => o.status === 'pending').length;
+//             const completed = orders.documents.filter(o => o.status !== 'pending').length;
+      
+//             setPendingCount(pending);
+//             setCompletedCount(completed);
+//         } catch (error) {
+//             console.error('Appwrite error:', error);
+//         } finally {
+//             setRefreshing(false);
+//             setIsLoading(false);
+//         }
+//     };
 
-//   const renderHeader = () => (
-//     <View style={styles.tableHeader}>
-//       <View style={styles.tableHeaderCell}>
-//         <Text style={[styles.tableHeaderText, styles.idColumn]}>ID</Text>
-//       </View>
-//       <View style={styles.tableHeaderCell}>
-//         <Text style={[styles.tableHeaderText, styles.serviceColumn]}>Service</Text>
-//       </View>
-//       <View style={styles.tableHeaderCell}>
-//         <Text style={[styles.tableHeaderText, styles.actionColumn]}>Action</Text>
-//       </View>
-//     </View>
-//   );
+//     const fetchAllData = async () => {
+//         setIsLoading(true);
+//         await Promise.all([fetchRevenueData(), fetchOrders()]);
+//         setIsLoading(false);
+//     };
 
-//   return (
-//     <SafeAreaView style={styles.container}>
-//      {completedServices.length > 0 ? (
-//             <FlatList
-//               data={completedServices}
-//               renderItem={renderServiceCard}
-//               keyExtractor={(item) => item.id}
-//               contentContainerStyle={styles.listContainer}
-//               showsVerticalScrollIndicator={false}
-//             />
-//           ) : (
-//             <View style={styles.emptyState}>
-//               <MaterialIcons name="pending-actions" size={48} color="#9CA3AF" />
-//               <Text style={styles.emptyText}>No pending services</Text>
-//               <Text style={styles.emptySubtext}>All your services are up to date</Text>
+//     useEffect(() => {
+//         fetchAllData();
+//     }, []);
+
+//     const onRefresh = () => {
+//         setRefreshing(true);
+//         fetchAllData().finally(() => setRefreshing(false));
+//     };
+
+//     return (
+//         <SafeAreaView style={styles.container}>
+//             <ScrollView
+//                 contentContainerStyle={styles.scrollContainer}
+//                 refreshControl={
+//                 <RefreshControl
+//                     refreshing={refreshing}
+//                     onRefresh={onRefresh}
+//                     colors={['#3498db']}
+//                     tintColor={'#3498db'}
+//                 />
+//                 }
+//             >
+//                 <ScrollView contentContainerStyle={styles.scrollContainer}>
+//                 <View style={styles.header}>
+//                 <Text style={styles.headerTitle}>User Dashboard</Text>
+//                 <View style={styles.headerIcons}>
+//                     <TouchableOpacity
+//                     style={[styles.notificationIcon, { marginRight: 10 }]}
+//                     onPress={() => console.log('Notifications pressed')}
+//                     >
+//                     <MaterialIcons name="notifications" size={24} color="#fff" />
+//                     </TouchableOpacity>
+//                     <TouchableOpacity
+//                     style={styles.logoutIcon}
+//                     onPress={handleLogout}
+//                     >
+//                     <MaterialIcons name="logout" size={24} color="#fff" />
+//                     </TouchableOpacity>
+//                 </View>
+//                 </View>
+
+//                     <View style={styles.revenueContainer}>
+//                     <View style={[styles.card, styles.dailyRevenue]}>
+//                         <Text style={styles.cardTitle}>Daily Revenue</Text>
+//                         <Text style={styles.cardAmount}>₹{dailyRevenue.toLocaleString('en-IN')}</Text>
+//                         <View style={styles.cardTrend}>
+//                         <AntDesign name="arrowup" size={14} color="#fff" />
+//                         <Text style={styles.trendText}>Today</Text>
+//                         </View>
+//                     </View>
+
+//                     <View style={[styles.card, styles.monthlyRevenue]}>
+//                         <Text style={styles.cardTitle}>Monthly Revenue</Text>
+//                         <Text style={styles.cardAmount}>₹{monthlyRevenue.toLocaleString('en-IN')}</Text>
+//                         <View style={styles.cardTrend}>
+//                         <AntDesign name="arrowup" size={14} color="#fff" />
+//                         <Text style={styles.trendText}>This Month</Text>
+//                         </View>
+//                     </View>
+//                     </View>
+
+//                     {/* Services Cards */}
+//                     <View style={styles.servicesContainer}>
+//                         <View style={[styles.card, styles.pendingCard]}>
+//                             <View style={styles.cardHeader}>
+//                             <MaterialIcons name="pending-actions" size={24} color="#e67e22" />
+//                             <Text style={styles.cardTitle}>Pending    Services</Text>
+//                             </View>
+//                             <Text style={styles.cardCount}>{pendingCount}</Text>
+//                             <TouchableOpacity
+//                             style={styles.viewButton}
+//                             onPress={() => router.push('/pending')}
+//                             >
+//                             <Text style={styles.viewButtonText}>View All</Text>
+//                             <AntDesign name="right" size={16} color="#3498db" />
+//                             </TouchableOpacity>
+//                         </View>
+
+//                         <View style={[styles.card, styles.completedCard]}>
+//                             <View style={styles.cardHeader}>
+//                             <MaterialIcons name="check-circle" size={24} color="#27ae60" />
+//                             <Text style={styles.cardTitle}>Completed Services</Text>
+//                             </View>
+//                             <Text style={styles.cardCount}>{completedCount}</Text>
+//                             <TouchableOpacity
+//                             style={styles.viewButton}
+//                             onPress={() => router.push('/completed')}
+//                             >
+//                             <Text style={styles.viewButtonText}>View All</Text>
+//                             <AntDesign name="right" size={16} color="#3498db" />
+//                             </TouchableOpacity>
+//                         </View>
+//                     </View>
+//                 </ScrollView>
+//             </ScrollView>
+
+//             <View style={styles.bottomBar}>
+//                 <TouchableOpacity
+//                     style={styles.bottomButton}
+//                     onPress={() => router.push('/userapp/userprofile')}
+//                 >
+//                     <MaterialIcons name="people" size={24} color="#3498db" />
+//                     <Text style={styles.bottomButtonText}>User</Text>
+//                 </TouchableOpacity>
+//                 <TouchableOpacity
+//                     style={styles.bottomButton}
+//                     onPress={() => router.push('/bill')}
+//                 >
+//                     <MaterialIcons name="receipt" size={24} color="#3498db" />
+//                     <Text style={styles.bottomButtonText}>Bill</Text>
+//                 </TouchableOpacity>
 //             </View>
-//           )}
-//     </SafeAreaView>
-//   );
+//         </SafeAreaView>
+//     );
 // };
 
 // const styles = StyleSheet.create({
-//   container: {
-//     flex: 1,
-//     backgroundColor: '#f8f9fa',
-//   },
-//   scrollContainer: {
-//     padding: 16,
-//     paddingBottom: 80,
-//   },
-//   header: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     alignItems: 'center',
-//     marginBottom: 24,
-//   },
-//   headerTitle: {
-//     fontSize: 24,
-//     fontWeight: '700',
-//     color: '#2c3e50',
-//   },
-//   notificationIcon: {
-//     backgroundColor: '#3498db',
-//     borderRadius: 20,
-//     padding: 8,
-//   },
-//   revenueContainer: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     marginBottom: 24,
-//   },
-//   revenueBox: {
-//     width: '48%',
-//     padding: 16,
-//     borderRadius: 12,
-//     elevation: 3,
-//   },
-//   dailyRevenue: {
-//     backgroundColor: '#3498db',
-//   },
-//   monthlyRevenue: {
-//     backgroundColor: '#2ecc71',
-//   },
-//   revenueTitle: {
-//     fontSize: 16,
-//     color: '#fff',
-//     fontWeight: '600',
-//     marginBottom: 8,
-//   },
-//   revenueAmount: {
-//     fontSize: 22,
-//     color: '#fff',
-//     fontWeight: 'bold',
-//     marginBottom: 8,
-//   },
-//   revenueTrend: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//   },
-//   trendText: {
-//     fontSize: 12,
-//     color: '#fff',
-//     marginLeft: 4,
-//   },
-//   tableContainer: {
-//     backgroundColor: '#fff',
-//     borderRadius: 12,
-//     marginBottom: 16,
-//     elevation: 2,
-//     overflow: 'hidden',
-//   },
-//   tableWrapper: {
-//     width: width - 32,
-//   },
-//   tableTitleContainer: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     alignItems: 'center',
-//     padding: 16,
-//     paddingBottom: 12,
-//   },
-//   tableTitle: {
-//     fontSize: 18,
-//     fontWeight: '600',
-//     color: '#2c3e50',
-//   },
-//   viewAllText: {
-//     color: '#3498db',
-//     fontSize: 14,
-//     fontWeight: '500',
-//   },
-//   tableHeader: {
-//     flexDirection: 'row',
-//     borderBottomWidth: 1,
-//     borderBottomColor: '#e0e0e0',
-//     paddingBottom: 12,
-//     paddingHorizontal: 16,
-//     backgroundColor: '#f8f9fa',
-//   },
-//   tableHeaderCell: {
-//     paddingRight: 8,
-//   },
-//   tableHeaderText: {
-//     fontSize: 14,
-//     fontWeight: '700',
-//     color: '#7f8c8d',
-//   },
-//   tableRow: {
-//     flexDirection: 'row',
-//     paddingVertical: 12,
-//     borderBottomWidth: 1,
-//     borderBottomColor: '#f5f5f5',
-//     alignItems: 'center',
-//     paddingHorizontal: 16,
-//   },
-//   tableCell: {
-//     paddingRight: 8,
-//   },
-//   tableData: {
-//     fontSize: 14,
-//     color: '#34495e',
-//   },
-//   idColumn: {
-//     width: 40,
-//   },
-//   serviceColumn: {
-//     width: width - 160, // Adjust based on your needs
-//   },
-//   actionColumn: {
-//     width: 60,
-//   },
-//   bottomBar: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-around',
-//     paddingVertical: 12,
-//     backgroundColor: '#fff',
-//     borderTopWidth: 1,
-//     borderTopColor: '#e0e0e0',
-//     position: 'absolute',
-//     bottom: 0,
-//     left: 0,
-//     right: 0,
-//   },
-//   bottomButton: {
-//     alignItems: 'center',
-//     justifyContent: 'center',
-//   },
-//   bottomButtonText: {
-//     fontSize: 12,
-//     fontWeight: '500',
-//     color: '#3498db',
-//     marginTop: 4,
-//   },
-//   listContainer: {
-//     padding: 16,
-//   },
-
-//   serviceCard: {
-//     backgroundColor: '#FFFFFF',
-//     borderRadius: 12,
-//     padding: 16,
-//     marginBottom: 16,
-//     shadowColor: '#000',
-//     shadowOffset: { width: 0, height: 1 },
-//     shadowOpacity: 0.05,
-//     shadowRadius: 3,
-//     elevation: 1,
-//   },
-
-//   serviceHeader: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     alignItems: 'center',
-//     marginBottom: 12,
-//   },
-
-//   serviceType: {
-//     fontSize: 16,
-//     fontWeight: '600',
-//     color: '#111827',
-//   },
-
-//   statusBadge: {
-//     paddingHorizontal: 8,
-//     paddingVertical: 4,
-//     borderRadius: 12,
-//   },
-
-//   completedBadge: {
-//     backgroundColor: '#D1FAE5',
-//   },
-
-//   statusText: {
-//     fontSize: 12,
-//     fontWeight: '500',
-//     color: '#065F46',
-//   },
-
-//   serviceFooter: {
-//     flexDirection: 'row',
-//     justifyContent: 'flex-end',
-//     borderTopWidth: 1,
-//     borderTopColor: '#F3F4F6',
-//     paddingTop: 12,
-//   },
-
-//   viewButton: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//   },
-
-//   viewText: {
-//     marginLeft: 6,
-//     color: '#2563EB',
-//     fontWeight: '500',
-//     fontSize: 14,
-//   },
-//   emptyState: {
-//     padding: 20,
-//     alignItems: 'center',
-//     justifyContent: 'center',
-//   },
-//   emptyText: {
-//     fontSize: 16,
-//     color: '#6B7280',
-//     marginTop: 10,
-//   },
-//   serviceDetails: {
-//     marginBottom: 12,
-//   },
-//   detailRow: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     marginBottom: 8,
-//   },
-//   detailText: {
-//     fontSize: 14,
-//     color: '#374151',
-//     marginLeft: 8,
-//   },
-//   dateText: {
-//     fontSize: 12,
-//     color: '#6B7280',
-//   },
-//   serviceBoyText: {
-//     fontSize: 12,
-//     color: '#6B7280',
-//     fontStyle: 'italic',
-//   },
-//   pendingBadge: {
-//     backgroundColor: '#FEF3C7',
-//   },
-//   emptySubtext: {
-//     fontSize: 14,
-//     color: '#9CA3AF',
-//     marginTop: 8,
-//   },
+//     headerIcons: {
+//         flexDirection: 'row',
+//         alignItems: 'center',
+//     },
+//     logoutIcon: {
+//         backgroundColor: '#e74c3c',
+//         borderRadius: 20,
+//         padding: 8,
+//     },
+//     container: {
+//         flex: 1,
+//         backgroundColor: '#f8f9fa',
+//     },
+//     scrollContainer: {
+//         padding: 16,
+//         paddingBottom: 80,
+//     },
+//     header: {
+//         flexDirection: 'row',
+//         justifyContent: 'space-between',
+//         alignItems: 'center',
+//         marginBottom: 24,
+//     },
+//     headerTitle: {
+//         fontSize: 24,
+//         fontWeight: '700',
+//         color: '#2c3e50',
+//     },
+//     notificationIcon: {
+//         backgroundColor: '#3498db',
+//         borderRadius: 20,
+//         padding: 8,
+//     },
+//     revenueContainer: {
+//         flexDirection: 'row',
+//         justifyContent: 'space-between',
+//         marginBottom: 16,
+//     },
+//     servicesContainer: {
+//         flexDirection: 'row',
+//         justifyContent: 'space-between',
+//         marginBottom: 16,
+//     },
+//     card: {
+//         width: '48%',
+//         padding: 16,
+//         borderRadius: 12,
+//         elevation: 3,
+//     },
+//     dailyRevenue: {
+//         backgroundColor: '#3498db',
+//     },
+//     monthlyRevenue: {
+//         backgroundColor: '#2ecc71',
+//     },
+//     pendingCard: {
+//         backgroundColor: '#fff',
+//         borderLeftWidth: 4,
+//         borderLeftColor: '#e67e22',
+//     },
+//     completedCard: {
+//         backgroundColor: '#fff',
+//         borderLeftWidth: 4,
+//         borderLeftColor: '#27ae60',
+//     },
+//     cardTitle: {
+//         fontSize: 16,
+//         fontWeight: '600',
+//         marginBottom: 8,
+//     },
+//     cardAmount: {
+//         fontSize: 22,
+//         fontWeight: 'bold',
+//         marginBottom: 8,
+//     },
+//     cardCount: {
+//         fontSize: 28,
+//         fontWeight: 'bold',
+//         marginVertical: 8,
+//         color: '#2c3e50',
+//     },
+//     cardHeader: {
+//         flexDirection: 'row',
+//         alignItems: 'center',
+//         marginBottom: 8,
+//     },
+//     cardTrend: {
+//         flexDirection: 'row',
+//         alignItems: 'center',
+//     },
+//     trendText: {
+//         fontSize: 12,
+//         color: '#fff',
+//         marginLeft: 4,
+//     },
+//     viewButton: {
+//         flexDirection: 'row',
+//         alignItems: 'center',
+//         marginTop: 8,
+//     },
+//     viewButtonText: {
+//         color: '#3498db',
+//         fontSize: 14,
+//         fontWeight: '500',
+//         marginRight: 4,
+//     },
+//     section: {
+//         marginBottom: 16,
+//     },
+//     sectionTitle: {
+//         fontSize: 18,
+//         fontWeight: '600',
+//         color: '#2c3e50',
+//         marginBottom: 12,
+//     },
+//     activityCard: {
+//         backgroundColor: '#fff',
+//         borderRadius: 12,
+//         padding: 16,
+//         elevation: 2,
+//     },
+//     activityItem: {
+//         flexDirection: 'row',
+//         alignItems: 'center',
+//         marginBottom: 16,
+//     },
+//     activityIcon: {
+//         width: 40,
+//         height: 40,
+//         borderRadius: 20,
+//         alignItems: 'center',
+//         justifyContent: 'center',
+//         marginRight: 12,
+//     },
+//     activityText: {
+//         flex: 1,
+//     },
+//     activityTitle: {
+//         fontSize: 14,
+//         fontWeight: '600',
+//         color: '#2c3e50',
+//     },
+//     activityTime: {
+//         fontSize: 12,
+//         color: '#7f8c8d',
+//     },
+//     bottomBar: {
+//         flexDirection: 'row',
+//         justifyContent: 'space-around',
+//         paddingVertical: 12,
+//         backgroundColor: '#fff',
+//         borderTopWidth: 1,
+//         borderTopColor: '#e0e0e0',
+//         position: 'absolute',
+//         bottom: 0,
+//         left: 0,
+//         right: 0,
+//     },
+//     bottomButton: {
+//         alignItems: 'center',
+//         justifyContent: 'center',
+//     },
+//     bottomButtonText: {
+//         fontSize: 12,
+//         fontWeight: '500',
+//         color: '#3498db',
+//         marginTop: 4,
+//     },
 // });
 
 // export default HomeScreen;

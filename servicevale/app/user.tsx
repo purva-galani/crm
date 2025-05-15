@@ -452,8 +452,6 @@ const UserDetailsForm = () => {
                   <View style={styles.userHeader}>
                     <Text style={styles.userName}>{user.name}</Text>
                   </View>
-                  <Text style={styles.userContact}>{user.contactNo}</Text>
-                  <Text style={styles.userEmail}>{user.email}</Text>
                   <View style={styles.userFooter}>
                     <Text style={styles.userCategory}>{user.category}</Text>
                     <Text style={styles.userDate}>
@@ -673,7 +671,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 20,
     marginBottom: 10,
-    paddingHorizontal: 10,
     gap: 10,
   },
   actionButton: {
@@ -685,11 +682,9 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     backgroundColor: '#007bff',
-    marginLeft: 10,
   },
   resetButton: {
     backgroundColor: '#e74c3c',
-    marginRight: 10,
   },
   actionButtonText: {
     color: 'white',
@@ -843,6 +838,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
+    marginLeft: 10
   },
   deleteButton: {
     flex: 1,
@@ -850,6 +846,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
+    marginRight: 10,
   },
   editButtonText: {
     color: 'white',

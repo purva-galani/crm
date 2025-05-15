@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, SafeAreaView, TouchableOpacity, Dimensions, Alert } from 'react-native';
+import { View, Text, StyleSheet, FlatList, SafeAreaView, TouchableOpacity, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AntDesign, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
-import { databases } from '../lib/appwrite';
+import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
+import { databases, account } from '../lib/appwrite';
 import { Query } from 'appwrite';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
@@ -18,15 +18,15 @@ type Service = {
   status: string;
   date: string;
   serviceBoy: string;
+  serviceboyEmail: string;
 };
 
 const PendingServicesScreen = () => {
-  const params = useLocalSearchParams();
   const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchServices = async () => {
+  const fetchAllPendingServices = async () => {
     try {
       const response = await databases.listDocuments(
         DATABASE_ID,
@@ -46,7 +46,8 @@ const PendingServicesScreen = () => {
         amount: doc.billAmount,
         status: doc.status,
         date: new Date(doc.$createdAt).toLocaleString(),
-        serviceBoy: doc.serviceboyName
+        serviceBoy: doc.serviceboyName,
+        serviceboyEmail: doc.serviceboyEmail
       }));
 
       setServices(formattedServices);
@@ -58,31 +59,6 @@ const PendingServicesScreen = () => {
     }
   };
 
-  useEffect(() => {
-    fetchServices();
-
-    // Check for new service from navigation params
-    if (params.newService) {
-      try {
-        const newService = JSON.parse(params.newService as string);
-        setServices(prev => [{
-          id: newService.id,
-          serviceType: newService.serviceType,
-          clientName: newService.clientName,
-          address: newService.address,
-          phone: newService.phoneNumber,
-          amount: `₹${newService.billAmount || '0'}`,
-          status: 'pending',
-          date: 'Just now',
-          serviceBoy: newService.serviceboyName
-        }, ...prev]);
-      } catch (error) {
-        console.error('Error parsing new service:', error);
-      }
-    }
-  }, [params.newService]);
-
-  // In your PendingServicesScreen.tsx
   const handleComplete = async (id: string) => {
     Alert.alert(
       'Complete Service',
@@ -93,27 +69,13 @@ const PendingServicesScreen = () => {
           text: 'Complete',
           onPress: async () => {
             try {
-              // Update status in Appwrite
               await databases.updateDocument(
                 DATABASE_ID,
                 COLLECTION_ID,
                 id,
                 { status: 'completed' }
               );
-              
-              // Remove from pending list
               setServices(prev => prev.filter(service => service.id !== id));
-              
-              // Navigate to completed services with the completed service data
-              const completedService = services.find(service => service.id === id);
-              if (completedService) {
-                router.push({
-                  pathname: '/completed',
-                  params: {
-                    completedService: JSON.stringify(completedService)
-                  }
-                });
-              }
             } catch (error) {
               console.error('Error completing service:', error);
               Alert.alert('Error', 'Failed to complete service');
@@ -124,10 +86,38 @@ const PendingServicesScreen = () => {
     );
   };
 
+  const handleDelete = async (id: string) => {
+    Alert.alert(
+      'Delete Service',
+      'Are you sure you want to delete this service?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          onPress: async () => {
+            try {
+              await databases.deleteDocument(
+                DATABASE_ID,
+                COLLECTION_ID,
+                id
+              );
+              setServices(prev => prev.filter(service => service.id !== id));
+            } catch (error) {
+              console.error('Error deleting service:', error);
+              Alert.alert('Error', 'Failed to delete service');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  useEffect(() => {
+    fetchAllPendingServices();
+  }, []);
+
   const renderServiceItem = ({ item }: { item: Service }) => (
-      <TouchableOpacity
-        style={styles.serviceCard}
-        >
+    <View style={styles.serviceCard}>
       <View style={styles.serviceHeader}>
         <Text style={styles.serviceType}>{item.serviceType}</Text>
         <View style={[styles.statusBadge, styles.pendingBadge]}>
@@ -143,9 +133,7 @@ const PendingServicesScreen = () => {
 
         <View style={styles.detailRow}>
           <MaterialIcons name="location-on" size={16} color="#6B7280" />
-          <Text style={styles.detailText} numberOfLines={1} ellipsizeMode="tail">
-            {item.address}
-          </Text>
+          <Text style={styles.detailText}>{item.address}</Text>
         </View>
 
         <View style={styles.detailRow}>
@@ -155,11 +143,8 @@ const PendingServicesScreen = () => {
 
         <View style={styles.detailRow}>
           <MaterialCommunityIcons name="currency-inr" size={16} color="#6B7280" />
-          <Text style={styles.detailText}>
-            {isNaN(Number(item.amount)) ? '0' : Number(item.amount).toLocaleString('en-IN')}
-          </Text>
+          <Text style={styles.detailText}>{item.amount || '0'}</Text>
         </View>
-
       </View>
 
       <View style={styles.serviceFooter}>
@@ -167,19 +152,31 @@ const PendingServicesScreen = () => {
         <Text style={styles.dateText}>{item.date}</Text>
       </View>
 
-      <TouchableOpacity
-        style={styles.completeButton}
-        onPress={() => handleComplete(item.id)}
-      >
-        <Text style={styles.completeButtonText}>Mark as Completed</Text>
-      </TouchableOpacity>
-    </TouchableOpacity>
-
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity
+          style={[styles.actionButton, styles.completeButton]}
+          onPress={() => handleComplete(item.id)}
+        >
+          <Text style={styles.buttonText}>Complete</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity
+          style={[styles.actionButton, styles.deleteButton]}
+          onPress={() => handleDelete(item.id)}
+        >
+          <Text style={styles.buttonText}>Delete</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 
   return (
     <SafeAreaView style={styles.container}>
-      {services.length > 0 ? (
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <Text>Loading...</Text>
+        </View>
+      ) : services.length > 0 ? (
         <FlatList
           data={services}
           renderItem={renderServiceItem}
@@ -191,7 +188,6 @@ const PendingServicesScreen = () => {
         <View style={styles.emptyState}>
           <MaterialIcons name="pending-actions" size={48} color="#9CA3AF" />
           <Text style={styles.emptyText}>No pending services</Text>
-          <Text style={styles.emptySubtext}>All your services are up to date</Text>
         </View>
       )}
     </SafeAreaView>
@@ -203,19 +199,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F9FAFB',
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    backgroundColor: '#FFFFFF',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#111827',
   },
   listContainer: {
     padding: 16,
@@ -267,7 +254,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#374151',
     marginLeft: 8,
-    flexShrink: 1,
   },
   serviceFooter: {
     flexDirection: 'row',
@@ -276,15 +262,36 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#F3F4F6',
     paddingTop: 12,
+    marginBottom: 12,
+  },
+  serviceBoyText: {
+    fontSize: 12,
+    color: '#6B7280',
   },
   dateText: {
     fontSize: 12,
     color: '#6B7280',
   },
-  serviceBoyText: {
-    fontSize: 12,
-    color: '#6B7280',
-    fontStyle: 'italic',
+  buttonContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  actionButton: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginHorizontal: 4,
+  },
+  completeButton: {
+    backgroundColor: '#10B981',
+  },
+  deleteButton: {
+    backgroundColor: '#EF4444',
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
   emptyState: {
     flex: 1,
@@ -297,23 +304,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#6B7280',
     marginTop: 16,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: '#9CA3AF',
-    marginTop: 8,
-  },
-  completeButton: {
-    marginTop: 12,
-    backgroundColor: '#10B981',
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  completeButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 14,
   },
 });
 

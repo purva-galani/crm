@@ -107,7 +107,7 @@ const HomeScreen = () => {
     }}
   >
     <View style={styles.serviceHeader}>
-      <Text style={styles.serviceType}>{item.title}</Text>
+      <Text style={styles.serviceType}>{item.serviceType}</Text>
       <View style={[styles.statusBadge, styles.completedBadge]}>
         <Text style={styles.statusText}>Completed</Text>
       </View>
@@ -404,11 +404,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#6B7280',
   },
-  serviceBoyText: {
-    fontSize: 12,
-    color: '#6B7280',
-    fontStyle: 'italic',
-  },
+ serviceBoyText: {
+  fontSize: 12,
+  color: '#6B7280',
+  fontStyle: 'italic',
+  width: 150,           
+  textAlign: 'left',   
+},
   pendingBadge: {
     backgroundColor: '#FEF3C7',
   },
