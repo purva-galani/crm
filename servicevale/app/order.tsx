@@ -1,113 +1,140 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { account, databases } from '../lib/appwrite';
+import { databases } from '../lib/appwrite';
 import { ID } from 'appwrite';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { styles } from '../constants/OrderScreen.styles';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = '681d92600018a87c1478';
 
 type FormData = {
   serviceboyName: string;
-  serviceboyEmail: string;
   clientName: string;
   phoneNumber: string;
   address: string;
   billAmount: string;
   serviceType: string;
   status: string;
+  serviceDate: string;
+  serviceTime: string;
 };
 
 const OrderScreen = () => {
-type CurrentUser = {
-  email: string;
-  [key: string]: any;
-};
-const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
-const { applicantName, serviceType, applicantEmail } = useLocalSearchParams<{
-  applicantName: string;
-  serviceType: string;
-  applicantEmail: string;
+  const { applicantName, serviceType } = useLocalSearchParams<{
+    applicantName: string;
+    serviceType: string
   }>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
+  
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedTime, setSelectedTime] = useState(new Date());
+
   const [formData, setFormData] = useState<FormData>({
     serviceboyName: applicantName || '',
-    serviceboyEmail: applicantEmail || '',
     clientName: '',
     phoneNumber: '',
     address: '',
     billAmount: '',
     serviceType: serviceType || '',
-    status: 'pending'
+    status: 'pending',
+    serviceDate: new Date().toISOString().split('T')[0], // Default to today's date
+    serviceTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) // Default to current time
   });
-
-   useEffect(() => {
-    const fetchCurrentUser = async () => {
-      try {
-        const user = await account.get();
-        console.log('Current user:', user); // Debug log
-        setCurrentUser(user);
-        
-        setFormData(prev => ({
-          ...prev,
-        }));
-      } catch (error) {
-        console.error('Error fetching current user:', error);
-        Alert.alert('Error', 'Failed to load user data. Please login again.');
-        router.replace('/login');
-      }
-    };
-    
-    fetchCurrentUser();
-  }, []);
 
   const handleChange = (name: keyof FormData, value: string) => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleDateChange = (event: any, date?: Date) => {
+    setShowDatePicker(false);
+    if (date) {
+      setSelectedDate(date);
+      handleChange('serviceDate', date.toISOString().split('T')[0]);
+    }
+  };
+
+  const handleTimeChange = (event: any, time?: Date) => {
+    setShowTimePicker(false);
+    if (time) {
+      setSelectedTime(time);
+      handleChange('serviceTime', time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    }
+  };
+
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
-
     if (!formData.clientName.trim()) {
       newErrors.clientName = 'Client name is required';
     }
-
     if (!formData.phoneNumber.trim()) {
       newErrors.phoneNumber = 'Phone number is required';
     } else if (!/^\d{10}$/.test(formData.phoneNumber)) {
       newErrors.phoneNumber = 'Invalid phone number (10 digits required)';
     }
-
+    if (!formData.serviceDate) {
+      newErrors.serviceDate = 'Service date is required';
+    }
+    if (!formData.serviceTime) {
+      newErrors.serviceTime = 'Service time is required';
+    }
     return Object.keys(newErrors).length === 0;
   };
 
-const handleSubmit = async () => {
-    if (!validateForm()) return;
-    
+  const handleSubmit = async () => {
+    if (!validateForm()) {
+      Alert.alert('Validation Error', 'Please fill all required fields correctly');
+      return;
+    }
     setIsSubmitting(true);
-
     try {
       const response = await databases.createDocument(
         DATABASE_ID,
         COLLECTION_ID,
         ID.unique(),
         {
-          ...formData,
-          status: 'pending'
-        },
+          serviceboyName: formData.serviceboyName,
+          clientName: formData.clientName,
+          phoneNumber: formData.phoneNumber,
+          address: formData.address,
+          billAmount: formData.billAmount,
+          serviceType: formData.serviceType,
+          status: 'pending',
+          serviceDate: formData.serviceDate,
+          serviceTime: formData.serviceTime
+        }
       );
-
-      router.push('/pending');
+      Alert.alert('Success', 'Order created successfully!');
+      router.push({
+        pathname: '/pending',
+        params: {
+          newService: JSON.stringify({
+            serviceType: formData.serviceType,
+            clientName: formData.clientName,
+            address: formData.address,
+            phoneNumber: formData.phoneNumber,
+            billAmount: formData.billAmount,
+            status: 'pending',
+            serviceboyName: formData.serviceboyName,
+            serviceDate: formData.serviceDate,
+            serviceTime: formData.serviceTime,
+            createdAt: response.$createdAt
+          })
+        }
+      });
     } catch (error) {
-      console.error('Order creation error:', error);
-      Alert.alert('Error', 'Failed to create order');
+      console.error('Error creating order:', error);
+      Alert.alert('Error', 'Failed to create order. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
-};
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -115,7 +142,6 @@ const handleSubmit = async () => {
         <Text style={styles.headerTitle}>New Service Order</Text>
         <Text style={styles.headerSubtitle}>Fill in the details below</Text>
       </View>
-
       <View style={styles.formContainer}>
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Service Information</Text>
@@ -126,16 +152,49 @@ const handleSubmit = async () => {
             </View>
           </View>
           <View style={styles.field}>
-            <Text style={styles.label}>Service Boy Email</Text>
-            <View style={styles.readOnlyContainer}>
-              <Text style={styles.readOnlyText}>{formData.serviceboyEmail}</Text>
-            </View>
-          </View>
-          <View style={styles.field}>
             <Text style={styles.label}>Service Type</Text>
             <View style={styles.readOnlyContainer}>
               <Text style={styles.readOnlyText}>{serviceType}</Text>
             </View>
+          </View>
+        </View>
+        
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Service Schedule</Text>
+          <View style={styles.field}>
+            <Text style={styles.label}>Service Date <Text style={styles.required}>*</Text></Text>
+            <TouchableOpacity 
+              style={styles.input}
+              onPress={() => setShowDatePicker(true)}
+            >
+              <Text>{formData.serviceDate}</Text>
+            </TouchableOpacity>
+            {showDatePicker && (
+              <DateTimePicker
+                value={selectedDate}
+                mode="date"
+                display="default"
+                onChange={handleDateChange}
+                minimumDate={new Date()} // Can't select past dates
+              />
+            )}
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Service Time <Text style={styles.required}>*</Text></Text>
+            <TouchableOpacity 
+              style={styles.input}
+              onPress={() => setShowTimePicker(true)}
+            >
+              <Text>{formData.serviceTime}</Text>
+            </TouchableOpacity>
+            {showTimePicker && (
+              <DateTimePicker
+                value={selectedTime}
+                mode="time"
+                display="default"
+                onChange={handleTimeChange}
+              />
+            )}
           </View>
         </View>
 
@@ -178,7 +237,6 @@ const handleSubmit = async () => {
             />
           </View>
         </View>
-
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Billing Information</Text>
           <View style={styles.field}>
@@ -196,7 +254,6 @@ const handleSubmit = async () => {
           </View>
         </View>
       </View>
-
       <TouchableOpacity
         style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
         onPress={handleSubmit}
@@ -209,127 +266,5 @@ const handleSubmit = async () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    backgroundColor: '#F9FAFB',
-    paddingHorizontal: 16,
-    paddingBottom: 32,
-  },
-  headerContainer: {
-    paddingVertical: 24,
-    paddingHorizontal: 4,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 4,
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    color: '#6B7280',
-  },
-  formContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 16,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-  },
-  field: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#374151',
-    marginBottom: 6,
-  },
-  required: {
-    color: '#EF4444',
-  },
-  readOnlyContainer: {
-    backgroundColor: '#F3F4F6',
-    borderRadius: 8,
-    padding: 14,
-  },
-  readOnlyText: {
-    fontSize: 16,
-    color: '#374151',
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 8,
-    padding: 14,
-    fontSize: 16,
-    color: '#111827',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 8,
-  },
-  inputIcon: {
-    marginLeft: 14,
-  },
-  inputWithIcon: {
-    flex: 1,
-    padding: 14,
-    fontSize: 16,
-    color: '#111827',
-  },
-  textArea: {
-    height: 100,
-    textAlignVertical: 'top',
-  },
-  submitButton: {
-    backgroundColor: '#007bff',
-    borderRadius: 8,
-    padding: 16,
-    marginTop: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  submitButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  submitButtonDisabled: {
-    backgroundColor: '#93C5FD',
-  },
-  errorText: {
-    color: '#EF4444',
-    fontSize: 12,
-    marginTop: 4,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-});
 
 export default OrderScreen;

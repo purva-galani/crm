@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, SafeAreaView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, FlatList, SafeAreaView, TouchableOpacity, Alert, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
-import { databases, account } from '../lib/appwrite';
+import { databases } from '../lib/appwrite';
 import { Query } from 'appwrite';
+import { styles } from '../constants/PendingServicesScreen.styles';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = '681d92600018a87c1478';
+const USERS_COLLECTION_ID = '681c429800281e8a99bd'; 
 
 type Service = {
   id: string;
@@ -18,22 +20,52 @@ type Service = {
   status: string;
   date: string;
   serviceBoy: string;
-  serviceboyEmail: string;
+  serviceDate: string;
+  serviceTime: string;
+};
+
+type User = {
+  id: string;
+  name: string;
 };
 
 const PendingServicesScreen = () => {
+  const params = useLocalSearchParams();
   const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
+  const [allServices, setAllServices] = useState<Service[]>([]); 
   const [loading, setLoading] = useState(true);
+  const [serviceBoys, setServiceBoys] = useState<User[]>([]);
+  const [selectedServiceBoy, setSelectedServiceBoy] = useState<string | null>(null);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
 
-  const fetchAllPendingServices = async () => {
+  const fetchServiceBoys = async () => {
+    try {
+      const response = await databases.listDocuments(
+        DATABASE_ID,
+        USERS_COLLECTION_ID
+      );
+      
+      const boys = response.documents.map(doc => ({
+        id: doc.$id,
+        name: doc.name
+      }));
+      
+      setServiceBoys(boys);
+    } catch (error) {
+      console.error('Error fetching service boys:', error);
+    }
+  };
+
+  const fetchServices = async () => {
     try {
       const response = await databases.listDocuments(
         DATABASE_ID,
         COLLECTION_ID,
         [
           Query.equal('status', 'pending'),
-          Query.orderDesc('$createdAt')
+          Query.orderAsc('serviceDate'),  // First sort by date ascending
+          Query.orderAsc('serviceTime')   // Then sort by time ascending
         ]
       );
 
@@ -47,16 +79,80 @@ const PendingServicesScreen = () => {
         status: doc.status,
         date: new Date(doc.$createdAt).toLocaleString(),
         serviceBoy: doc.serviceboyName,
-        serviceboyEmail: doc.serviceboyEmail
+        serviceDate: doc.serviceDate,
+        serviceTime: doc.serviceTime
       }));
 
-      setServices(formattedServices);
+      setAllServices(formattedServices);
+      setServices(formattedServices); 
     } catch (error) {
       console.error('Error fetching services:', error);
       Alert.alert('Error', 'Failed to load services');
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    fetchServices();
+    fetchServiceBoys();
+
+    if (params.newService) {
+      try {
+        const newService = JSON.parse(params.newService as string);
+        const formattedService = {
+          id: newService.id,
+          serviceType: newService.serviceType,
+          clientName: newService.clientName,
+          address: newService.address,
+          phone: newService.phoneNumber,
+          amount: `₹${newService.billAmount || '0'}`,
+          status: 'pending',
+          date: 'Just now',
+          serviceBoy: newService.serviceboyName,
+          serviceDate: newService.serviceDate || '',
+          serviceTime: newService.serviceTime || ''
+        };
+        
+        // Add to beginning of array (will be sorted properly on next fetch)
+        setAllServices(prev => [formattedService, ...prev]);
+        setServices(prev => {
+          if (!selectedServiceBoy || selectedServiceBoy === newService.serviceboyName) {
+            return [formattedService, ...prev];
+          }
+          return prev;
+        });
+        
+        // Immediately refetch to get proper sorting
+        fetchServices();
+      } catch (error) {
+        console.error('Error parsing new service:', error);
+      }
+    }
+  }, [params.newService]);
+
+  // Count pending orders by service boy
+  const countPendingByServiceBoy = () => {
+    const counts: Record<string, number> = { 'All': allServices.length };
+    
+    serviceBoys.forEach(boy => {
+      counts[boy.name] = allServices.filter(service => service.serviceBoy === boy.name).length;
+    });
+    
+    return counts;
+  };
+
+  const filterServices = (serviceBoyName: string | null) => {
+    setSelectedServiceBoy(serviceBoyName);
+    if (!serviceBoyName) {
+      setServices(allServices);
+    } else {
+      const filtered = allServices.filter(service => 
+        service.serviceBoy === serviceBoyName
+      );
+      setServices(filtered);
+    }
+    setFilterModalVisible(false);
   };
 
   const handleComplete = async (id: string) => {
@@ -75,7 +171,19 @@ const PendingServicesScreen = () => {
                 id,
                 { status: 'completed' }
               );
+              
+              setAllServices(prev => prev.filter(service => service.id !== id));
               setServices(prev => prev.filter(service => service.id !== id));
+              
+              const completedService = allServices.find(service => service.id === id);
+              if (completedService) {
+                router.push({
+                  pathname: '/completed',
+                  params: {
+                    completedService: JSON.stringify(completedService)
+                  }
+                });
+              }
             } catch (error) {
               console.error('Error completing service:', error);
               Alert.alert('Error', 'Failed to complete service');
@@ -86,38 +194,8 @@ const PendingServicesScreen = () => {
     );
   };
 
-  const handleDelete = async (id: string) => {
-    Alert.alert(
-      'Delete Service',
-      'Are you sure you want to delete this service?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          onPress: async () => {
-            try {
-              await databases.deleteDocument(
-                DATABASE_ID,
-                COLLECTION_ID,
-                id
-              );
-              setServices(prev => prev.filter(service => service.id !== id));
-            } catch (error) {
-              console.error('Error deleting service:', error);
-              Alert.alert('Error', 'Failed to delete service');
-            }
-          }
-        }
-      ]
-    );
-  };
-
-  useEffect(() => {
-    fetchAllPendingServices();
-  }, []);
-
   const renderServiceItem = ({ item }: { item: Service }) => (
-    <View style={styles.serviceCard}>
+    <TouchableOpacity style={styles.serviceCard}>
       <View style={styles.serviceHeader}>
         <Text style={styles.serviceType}>{item.serviceType}</Text>
         <View style={[styles.statusBadge, styles.pendingBadge]}>
@@ -133,7 +211,9 @@ const PendingServicesScreen = () => {
 
         <View style={styles.detailRow}>
           <MaterialIcons name="location-on" size={16} color="#6B7280" />
-          <Text style={styles.detailText}>{item.address}</Text>
+          <Text style={styles.detailText} numberOfLines={1} ellipsizeMode="tail">
+            {item.address}
+          </Text>
         </View>
 
         <View style={styles.detailRow}>
@@ -143,168 +223,125 @@ const PendingServicesScreen = () => {
 
         <View style={styles.detailRow}>
           <MaterialCommunityIcons name="currency-inr" size={16} color="#6B7280" />
-          <Text style={styles.detailText}>{item.amount || '0'}</Text>
+          <Text style={styles.detailText}>
+            {isNaN(Number(item.amount)) ? '0' : Number(item.amount).toLocaleString('en-IN')}
+          </Text>
         </View>
       </View>
 
       <View style={styles.serviceFooter}>
-        <Text style={styles.serviceBoyText}>Assigned to: {item.serviceBoy}</Text>
-        <Text style={styles.dateText}>{item.date}</Text>
+        <Text 
+          style={styles.serviceBoyText}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+        >
+          Assigned to: {item.serviceBoy}
+        </Text>
+        <Text style={styles.dateText}>
+          {item.serviceDate} • {item.serviceTime}
+        </Text>
       </View>
 
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity
-          style={[styles.actionButton, styles.completeButton]}
-          onPress={() => handleComplete(item.id)}
-        >
-          <Text style={styles.buttonText}>Complete</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          style={[styles.actionButton, styles.deleteButton]}
-          onPress={() => handleDelete(item.id)}
-        >
-          <Text style={styles.buttonText}>Delete</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+      <TouchableOpacity
+        style={styles.completeButton}
+        onPress={() => handleComplete(item.id)}
+      >
+        <Text style={styles.completeButtonText}>Mark as Completed</Text>
+      </TouchableOpacity>
+    </TouchableOpacity>
   );
 
   return (
     <SafeAreaView style={styles.container}>
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <Text>Loading...</Text>
+      {/* Filter Button */}
+      <TouchableOpacity 
+        style={styles.filterButton}
+        onPress={() => setFilterModalVisible(true)}
+      >
+        <Text style={styles.filterButtonText}>
+          {selectedServiceBoy ? `Filter: ${selectedServiceBoy}` : 'Filter by Service Boy'}
+        </Text>
+        <MaterialIcons name="filter-list" size={20} color="#fff" />
+      </TouchableOpacity>
+
+      {/* Header with count */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Pending Services</Text>
+        <View style={styles.headerCountContainer}>
+          <Text style={styles.headerCountText}>
+            {selectedServiceBoy 
+              ? `${services.length} of ${countPendingByServiceBoy()[selectedServiceBoy] || 0}`
+              : services.length
+            }
+          </Text>
         </View>
-      ) : services.length > 0 ? (
-        <FlatList
-          data={services}
-          renderItem={renderServiceItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
-        />
+      </View>
+
+      {/* Filter Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={filterModalVisible}
+        onRequestClose={() => setFilterModalVisible(false)}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Select Service Boy</Text>
+            
+            <TouchableOpacity 
+              style={styles.filterOption}
+              onPress={() => filterServices(null)}
+            >
+              <View style={styles.filterOptionContainer}>
+                <Text style={styles.filterOptionText}>All Service Boys</Text>
+                <Text style={styles.countBadge}>{countPendingByServiceBoy()['All']}</Text>
+              </View>
+            </TouchableOpacity>
+            
+            {serviceBoys.map((boy) => (
+              <TouchableOpacity 
+                key={boy.id}
+                style={styles.filterOption}
+                onPress={() => filterServices(boy.name)}
+              >
+                <View style={styles.filterOptionContainer}>
+                  <Text style={styles.filterOptionText}>{boy.name}</Text>
+                  <Text style={styles.countBadge}>{countPendingByServiceBoy()[boy.name] || 0}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+            
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={() => setFilterModalVisible(false)}
+            >
+              <Text style={styles.modalCloseButtonText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {services.length > 0 ? (
+      <FlatList
+        data={services}
+        renderItem={renderServiceItem}
+        keyExtractor={(item) => item.id || Math.random().toString()} // Fallback if id is missing
+        contentContainerStyle={styles.listContainer}
+        showsVerticalScrollIndicator={false}
+      />
       ) : (
         <View style={styles.emptyState}>
           <MaterialIcons name="pending-actions" size={48} color="#9CA3AF" />
-          <Text style={styles.emptyText}>No pending services</Text>
+          <Text style={styles.emptyText}>
+            {selectedServiceBoy 
+              ? `No pending services for ${selectedServiceBoy}`
+              : 'No pending services'}
+          </Text>
+          <Text style={styles.emptySubtext}>All services are up to date</Text>
         </View>
       )}
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F9FAFB',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  listContainer: {
-    padding: 16,
-  },
-  serviceCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  serviceHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  serviceType: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  pendingBadge: {
-    backgroundColor: '#FEF3C7',
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#92400E',
-  },
-  serviceDetails: {
-    marginBottom: 12,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  detailText: {
-    fontSize: 14,
-    color: '#374151',
-    marginLeft: 8,
-  },
-  serviceFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    paddingTop: 12,
-    marginBottom: 12,
-  },
-  serviceBoyText: {
-    fontSize: 12,
-    color: '#6B7280',
-  },
-  dateText: {
-    fontSize: 12,
-    color: '#6B7280',
-  },
-  buttonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  actionButton: {
-    flex: 1,
-    padding: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginHorizontal: 4,
-  },
-  completeButton: {
-    backgroundColor: '#10B981',
-  },
-  deleteButton: {
-    backgroundColor: '#EF4444',
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-  },
-  emptyText: {
-    fontSize: 18,
-    fontWeight: '500',
-    color: '#6B7280',
-    marginTop: 16,
-  },
-});
 
 export default PendingServicesScreen;

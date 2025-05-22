@@ -1,18 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View, Text, TextInput, StyleSheet,
-  TouchableOpacity, ScrollView, Image,
-  Alert
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, Alert, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
-import { Databases, ID, Query } from 'appwrite';
+import { Query } from 'appwrite';
 import { databases } from '../lib/appwrite';
+import * as Print from 'expo-print';
+import SignatureScreen from 'react-native-signature-canvas';
+import { styles } from '../constants/BillPage.styles';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = 'bill_ID';
 
-  const fieldLabels = {
+type Bill = {
+  notes: any;
+  billNumber: string;
+  serviceType: string;
+  serviceBoyName: string;
+  customerName: string;
+  contactNumber: string;
+  address: string;
+  serviceCharge: string;
+  paymentMethod: string;
+  cashGiven: string;
+  change: string;
+  $createdAt: string;
+  signature?: string;
+};
+
+const fieldLabels = {
   serviceType: 'Service Type',
   serviceBoyName: 'Service Provider Name',
   customerName: 'Customer Name',
@@ -37,6 +52,10 @@ const BillPage = () => {
   const [cashGiven, setCashGiven] = useState('');
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [notes, setNotes] = useState('');
+  const [isBillDetailVisible, setIsBillDetailVisible] = useState(false);
+  const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
+  const [signature, setSignature] = useState<string | null>(null);
+  const [isSignatureVisible, setIsSignatureVisible] = useState(false);
 
   useEffect(() => {
     fetchBills();
@@ -49,7 +68,7 @@ const BillPage = () => {
         DATABASE_ID,
         COLLECTION_ID,
         [
-          Query.orderDesc('date') // Show newest bills first
+          Query.orderDesc('date')
         ]
       );
       setBills(response.documents);
@@ -100,40 +119,224 @@ const BillPage = () => {
     return true;
   };
 
-const handleSubmitBill = async () => {
-  if (!validateForm()) return;
-
-  const billNumber = await generateBillNumber(); // Generate this first
-  
-  const billData = {
-    ...form,
-    paymentMethod,
-    total: calculateTotal(),
-    cashGiven: paymentMethod === 'cash' ? cashGiven : null,
-    change: paymentMethod === 'cash' ? calculateChange() : null,
-    date: new Date().toISOString(),
-    billNumber, // Use the generated bill number
-    status: 'paid',
-    notes: notes.trim() || null
+  const handleSubmitBill = async () => {
+    if (!validateForm()) return;
+    if (!signature) {
+      Alert.alert('Error', 'Customer signature is required');
+      return;
+    }
+    const billNumber = generateBillNumber();
+    const billData = {
+      ...form,
+      paymentMethod,
+      total: calculateTotal(),
+      cashGiven: paymentMethod === 'cash' ? cashGiven : null,
+      change: paymentMethod === 'cash' ? calculateChange() : null,
+      date: new Date().toISOString(),
+      billNumber,
+      status: 'paid',
+      notes: notes.trim() || null,
+      signature: signature
+    };
+    try {
+      await databases.createDocument(
+        DATABASE_ID,
+        COLLECTION_ID,
+        billNumber,
+        billData
+      );
+      Alert.alert('Success', 'Bill saved successfully!');
+      fetchBills();
+      setIsFormVisible(false);
+      resetForm();
+      setSignature(null);
+    } catch (error) {
+      console.error('Error saving bill:', error);
+      Alert.alert('Error', 'Failed to save bill');
+    }
   };
 
-  try {
-    await databases.createDocument(
-      DATABASE_ID,
-      COLLECTION_ID,
-      billNumber, // Use billNumber as the document ID
-      billData
+  const handleDeleteBill = (billId: string) => {
+    Alert.alert(
+      'Confirm Delete',
+      'Are you sure you want to delete this bill?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await databases.deleteDocument(DATABASE_ID, COLLECTION_ID, billId);
+              Alert.alert('Deleted', 'Bill has been deleted.');
+              fetchBills();
+            } catch (error) {
+              console.error('Error deleting bill:', error);
+              Alert.alert('Error', 'Failed to delete bill.');
+            }
+          }
+        }
+      ]
     );
-    
-    Alert.alert('Success', 'Bill saved successfully!');
-    fetchBills();
-    setIsFormVisible(false);
-    resetForm();
-  } catch (error) {
-    console.error('Error saving bill:', error);
-    Alert.alert('Error', 'Failed to save bill');
-  }
-};
+  };
+
+  const handlePrint = async () => {
+    if (!selectedBill) return;
+    const htmlContent = `
+  <html>
+    <head>
+      <style>
+        html, body {
+          margin: 0;
+          padding: 0;
+          font-family: 'Arial', sans-serif;
+          font-size: 14px;
+          color: #333;
+          height: 100%;
+          box-sizing: border-box;
+        }
+        body {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          padding: 40px;
+        }
+        .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 30px;
+        }
+        .logo {
+          width: 80px;
+        }
+        .center-info {
+          text-align: center;
+          flex: 1;
+        }
+        .center-info h1 {
+          margin: 0;
+          font-size: 22px;
+          color: #007bff;
+        }
+        .center-info p {
+          margin: 2px 0;
+          font-size: 13px;
+        }
+        .contact-info {
+          text-align: right;
+          font-size: 12px;
+          color: #555;
+          max-width: 180px;
+        }
+        .section {
+          margin-bottom: 20px;
+        }
+        .section-title {
+          font-size: 18px;
+          font-weight: bold;
+          margin-bottom: 10px;
+          border-bottom: 1px solid #ddd;
+          padding-bottom: 5px;
+          color: #2c3e50;
+        }
+        .row {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 6px;
+        }
+        .label {
+          font-weight: bold;
+        }
+        .footer {
+          text-align: center;
+          margin-top: 20px;
+          font-size: 12px;
+          color: #888;
+        }
+        .highlight {
+          color: #007bff;
+        }
+        .signature-section {
+          margin-top: 30px;
+          text-align: center;
+          padding: 20px 0;
+          border-top: 1px dashed #ccc;
+        }
+        .signature-title {
+          font-weight: bold;
+          margin-bottom: 10px;
+        }
+        .signature-image {
+          max-width: 200px;
+          height: 60px;
+          margin: 0 auto;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <img src="https://servicevale.com/wp-content/uploads/2024/07/Untitled-design-20-1.png" class="logo" alt="Logo" />
+        <div class="center-info">
+          <h1>Service Vale</h1>
+          <p><strong>Bill Number : </strong> ${selectedBill.billNumber}</p>
+          <p><strong>Date : </strong> ${new Date(selectedBill.$createdAt).toLocaleDateString()}</p>
+        </div>
+        <div class="contact-info">
+          <div><strong>Contact : </strong> +91 635 320 2602</div>
+          <div><strong>Email : </strong> info@elementskit.com</div>
+          <div><strong>Address : </strong> Chowk bazar nanpura khatkiwad basir jhinga gali me</div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-title">Customer Details</div>
+        <div class="row"><span class="label">Customer Name : </span><span>${selectedBill.customerName}</span></div>
+        <div class="row"><span class="label">Contact Number : </span><span>${selectedBill.contactNumber}</span></div>
+        <div class="row"><span class="label">Address : </span><span>${selectedBill.address}</span></div>
+      </div>
+      <div class="section">
+        <div class="section-title">Service Details</div>
+        <div class="row"><span class="label">Service Type : </span><span>${selectedBill.serviceType}</span></div>
+        <div class="row"><span class="label">Engineer Name : </span><span>${selectedBill.serviceBoyName}</span></div>
+        <div class="row"><span class="label">Service Charge : </span><span>₹${selectedBill.serviceCharge}</span></div>
+        <div class="row"><span class="label">Commission (25%) : </span><span>₹${(parseFloat(selectedBill.serviceCharge) * 0.25).toFixed(2)}</span></div>
+      </div>
+      <div class="section">
+        <div class="section-title">Payment Details</div>
+        <div class="row"><span class="label">Payment Method : </span><span class="highlight">${selectedBill.paymentMethod.toUpperCase()}</span></div>
+        ${selectedBill.paymentMethod === 'cash' ? `
+        <div class="row"><span class="label">Cash Given : </span><span>₹${selectedBill.cashGiven}</span></div>
+        <div class="row"><span class="label">Change Returned : </span><span>₹${selectedBill.change}</span></div>
+        ` : ''}
+      </div>
+      ${selectedBill.notes ? `
+        <div class="section">
+          <div class="section-title">Notes</div>
+          <p>${selectedBill.notes}</p>
+        </div>
+      ` : ''}
+      ${selectedBill?.signature ? `
+        <div class="signature-section">
+          <div class="signature-title">Customer Signature</div>
+          <img src="data:image/png;base64,${selectedBill.signature}" class="signature-image" />
+        </div>
+      ` : ''}
+      <div class="footer">
+        “Service completed with care and precision. Let us know if you need further assistance.” <br/>
+        © ${new Date().getFullYear()} Service Vale
+      </div>
+    </body>
+  </html>
+`;
+    try {
+      await Print.printAsync({
+        html: htmlContent
+      });
+    } catch (error) {
+      console.error('Error printing:', error);
+      Alert.alert('Print Failed', 'Unable to generate PDF');
+    }
+  };
 
   const resetForm = () => {
     setForm({
@@ -190,14 +393,28 @@ const handleSubmitBill = async () => {
     }
   };
 
+  const showBillPage = (bill: Bill) => {
+    setSelectedBill(bill);
+    setIsBillDetailVisible(true);
+  }
+
+  const closeBillPage = () => {
+    setIsBillDetailVisible(false);
+    setSelectedBill(null);
+  };
+
+  const handleSignature = (signatureData: string) => {
+    const base64Data = signatureData.replace('data:image/png;base64,', '');
+    setSignature(base64Data);
+    setIsSignatureVisible(false);
+  };
+
   return (
     <View style={styles.mainContainer}>
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.heading}>Bill Summary</Text>
-
         {isFormVisible ? (
           <>
-            {/* Service Details Section */}
             <Text style={styles.sectionTitle}>Service Details</Text>
             {Object.entries(form).map(([key, value]) => (
               <View key={key}>
@@ -211,8 +428,6 @@ const handleSubmitBill = async () => {
                 />
               </View>
             ))}
-
-            {/* Notes Field */}
             <Text style={styles.sectionTitle}>Additional Notes</Text>
             <TextInput
               placeholder="Enter any additional notes (optional)"
@@ -223,8 +438,6 @@ const handleSubmitBill = async () => {
               numberOfLines={4}
               maxLength={500}
             />
-
-            {/* Charges Breakdown */}
             <View style={styles.chargesContainer}>
               <View style={styles.chargeRow}>
                 <Text style={styles.chargeLabel}>Service Charge:</Text>
@@ -235,8 +448,6 @@ const handleSubmitBill = async () => {
                 <Text style={styles.totalValue}>₹{calculateTotal()}</Text>
               </View>
             </View>
-
-            {/* Payment Method Section */}
             <Text style={styles.sectionTitle}>Payment Method</Text>
             <View style={styles.radioContainer}>
               <TouchableOpacity style={styles.radioOption} onPress={() => setPaymentMethod('cash')}>
@@ -248,8 +459,6 @@ const handleSubmitBill = async () => {
                 <Text style={styles.radioText}>UPI</Text>
               </TouchableOpacity>
             </View>
-
-            {/* Payment Details */}
             {paymentMethod === 'cash' && (
               <View style={styles.cashContainer}>
                 <Text style={styles.sectionTitle}>Cash Payment</Text>
@@ -266,7 +475,6 @@ const handleSubmitBill = async () => {
                 </View>
               </View>
             )}
-
             {paymentMethod === 'upi' && (
               <View style={styles.upiContainer}>
                 <Text style={styles.sectionTitle}>Scan UPI QR Code</Text>
@@ -277,7 +485,28 @@ const handleSubmitBill = async () => {
                 <Text style={styles.upiId}>UPI ID: yourupi@bank</Text>
               </View>
             )}
-
+            {signature ? (
+              <View style={styles.signatureContainer}>
+                <Text style={styles.signatureLabel}>Customer Signature:</Text>
+                <Image
+                  source={{ uri: `data:image/png;base64,${signature}` }}
+                  style={styles.signatureImage}
+                />
+                <TouchableOpacity
+                  style={styles.changeSignatureButton}
+                  onPress={() => setIsSignatureVisible(true)}
+                >
+                  <Text style={styles.changeSignatureText}>Change Signature</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={styles.addSignatureButton}
+                onPress={() => setIsSignatureVisible(true)}
+              >
+                <Text style={styles.addSignatureText}>+ Add Customer Signature</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity style={styles.submitButton} onPress={handleSubmitBill}>
               <Text style={styles.submitText}>Submit Bill</Text>
             </TouchableOpacity>
@@ -285,7 +514,6 @@ const handleSubmitBill = async () => {
         ) : (
           <View style={styles.billsContainer}>
             <Text style={styles.sectionTitle}>Recent Bills</Text>
-            
             {isLoading ? (
               <Text>Loading bills...</Text>
             ) : bills.length === 0 ? (
@@ -295,38 +523,189 @@ const handleSubmitBill = async () => {
               </View>
             ) : (
               bills.map((bill) => (
-                <TouchableOpacity 
-                  key={bill.$id} 
-                  style={styles.billCard}
-                >
+                <View key={bill.$id} style={styles.billCard}>
                   <View style={styles.billHeader}>
                     <Text style={styles.billCustomer}>{bill.customerName}</Text>
-                    <Text style={styles.billAmount}>₹{bill.total}</Text>
+                    <View style={styles.amountContainer}>
+                      <TouchableOpacity onPress={() => handleDeleteBill(bill.$id)}>
+                        <Ionicons name="trash" size={20} color="#e74c3c" />
+                      </TouchableOpacity>
+                      <Text style={styles.billAmount}>₹{bill.total}</Text>
+                    </View>
                   </View>
-                  <View style={styles.billSubHeader}>
-                    <Text style={styles.billNumber}>{bill.billNumber}</Text>
-                    <Text style={[
-                      styles.billStatus,
-                      bill.status === 'paid' && styles.statusPaid,
-                      bill.status === 'pending' && styles.statusPending,
-                      bill.status === 'cancelled' && styles.statusCancelled
-                    ]}>
-                      {bill.status}
-                    </Text>
-                  </View>
-                  {bill.notes && <Text style={styles.billNotes}>{bill.notes}</Text>}
-                  <View style={styles.userFooter}>
-                  <Text style={styles.billService}>{bill.serviceType} by {bill.serviceBoyName}</Text>
-                  <Text style={styles.billDate}>
-                    {new Date(bill.date).toLocaleDateString()}
-                  </Text>
+                  <TouchableOpacity onPress={() => showBillPage(bill)}>
+                    <View style={styles.billSubHeader}>
+                      <Text style={styles.billNumber}>{bill.billNumber}</Text>
+                      <Text style={[
+                        styles.billStatus,
+                        bill.status === 'paid' && styles.statusPaid,
+                        bill.status === 'pending' && styles.statusPending,
+                        bill.status === 'cancelled' && styles.statusCancelled
+                      ]}>
+                        {bill.status}
+                      </Text>
+                    </View>
+                    {bill.notes && <Text style={styles.billNotes}>{bill.notes}</Text>}
+                    <View style={styles.billFooter}>
+                      <Text style={styles.billService}>{bill.serviceType} by {bill.serviceBoyName}</Text>
+                      <Text style={styles.billDate}>
+                        {new Date(bill.date).toLocaleDateString()}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
                 </View>
-                </TouchableOpacity>
               ))
             )}
           </View>
         )}
       </ScrollView>
+
+      <Modal
+        visible={isBillDetailVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={closeBillPage}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            {selectedBill && (
+              <>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>Bill Details</Text>
+                  <TouchableOpacity onPress={closeBillPage}>
+                    <Ionicons name="close" size={24} color="#666" />
+                  </TouchableOpacity>
+                </View>
+                <ScrollView style={styles.modalContent}>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Bill Number :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.billNumber}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Service Type :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.serviceType}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Engineer Name :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.serviceBoyName}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Customer Name :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.customerName}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Contact Number :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.contactNumber}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Address :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.address}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Service Charge :</Text>
+                    <Text style={styles.detailValue}>₹{selectedBill.serviceCharge}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Service Commission :</Text>
+                    <Text style={styles.detailValue}>
+                      ₹{(parseFloat(selectedBill.serviceCharge) * 0.25).toFixed(2)}
+                    </Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Payment Method :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.paymentMethod}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Cash given by customer :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.cashGiven}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Change given by engineer :</Text>
+                    <Text style={styles.detailValue}>{selectedBill.change}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Created At :</Text>
+                    <Text style={styles.detailValue}>
+                      {new Date(selectedBill.$createdAt || '').toLocaleString()}
+                    </Text>
+                  </View>
+                  {selectedBill?.signature && (
+                    <View style={styles.signatureContainer}>
+                      <Text style={styles.signatureLabel}>Customer Signature:</Text>
+                      <Image
+                        source={{ uri: `data:image/png;base64,${selectedBill.signature}` }}
+                        style={styles.signatureImage}
+                      />
+                    </View>
+                  )}
+                  <View style={styles.modalFooter}>
+                    <TouchableOpacity style={styles.printButton} onPress={handlePrint}>
+                      <Ionicons name="print" size={20} color="#fff" />
+                      <Text style={styles.printButtonText}>Print</Text>
+                    </TouchableOpacity>
+                  </View>
+                </ScrollView>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
+
+      {isSignatureVisible && (
+        <Modal
+          animationType="slide"
+          transparent={true}
+          visible={isSignatureVisible}
+          onRequestClose={() => setIsSignatureVisible(false)}
+        >
+          <View style={styles.signatureModalContainer}>
+            <View style={styles.signatureModalContent}>
+              <Text style={styles.signatureTitle}>Please sign below</Text>
+              <View style={styles.signatureWrapper}>
+                <SignatureScreen
+                  onOK={handleSignature}
+                  onEmpty={() => Alert.alert('Error', 'Please provide a signature')}
+                  descriptionText=""
+                  clearText="Clear"
+                  confirmText="Save"
+                  webStyle={`
+              .m-signature-pad {
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 0;
+                height: 100%;
+              }
+              .m-signature-pad--body {
+                border: none;
+                height: calc(100% - 60px);
+              }
+              .m-signature-pad--footer {
+                height: 60px;
+                margin: 0;
+                padding: 10px;
+                background: white;
+              }
+              body, html {
+                background-color: #fff;
+                margin: 0;
+                padding: 0;
+                height: 100%;
+              }
+              canvas {
+                background-color: #fff;
+              }
+            `}
+                  style={{
+                    flex: 1,
+                    backgroundColor: '#fff',
+                  }}
+                />
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
 
       <TouchableOpacity style={styles.fab} onPress={toggleFormVisibility}>
         <Ionicons name={isFormVisible ? 'close' : 'add'} size={28} color="white" />
@@ -335,306 +714,4 @@ const handleSubmitBill = async () => {
   );
 };
 
-const styles = StyleSheet.create({
-  userFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 5,
-    paddingTop: 5,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-  },
-  billsContainer: {
-  flex: 1,
-  marginTop: 20,
-},
-billCard: {
-  backgroundColor: '#fff',
-  borderRadius: 10,
-  padding: 15,
-  marginBottom: 10,
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.1,
-  shadowRadius: 4,
-  elevation: 3,
-},
-billHeader: {
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  marginBottom: 5,
-},
-billCustomer: {
-  fontSize: 16,
-  fontWeight: 'bold',
-},
-billAmount: {
-  fontSize: 16,
-  fontWeight: 'bold',
-  color: '#007bff',
-},
-billService: {
-  fontSize: 14,
-  color: '#555',
-  marginBottom: 5,
-},
-billDate: {
-  fontSize: 12,
-  color: '#888',
-},
-  mainContainer: {
-    flex: 1,
-    position: 'relative',
-  },
-  container: {
-    padding: 20,
-    paddingBottom: 40,
-    backgroundColor: '#f4f4f4',
-    flexGrow: 1,
-  },
-  heading: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
-  },
-  input: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 15,
-    fontSize: 16,
-    borderColor: '#ccc',
-    borderWidth: 1,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginVertical: 15,
-    color: '#2c3e50',
-  },
-  radioContainer: {
-    flexDirection: 'row',
-    marginBottom: 20,
-  },
-  radioOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 20,
-  },
-  radioCircle: {
-    height: 20,
-    width: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#007bff',
-    marginRight: 8,
-  },
-  selected: {
-    backgroundColor: '#007bff',
-  },
-  radioText: {
-    fontSize: 16,
-    color: '#2c3e50',
-  },
-  chargesContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 15,
-  },
-  chargeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  chargeLabel: {
-    fontSize: 16,
-    color: '#555',
-  },
-  chargeValue: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#333',
-  },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-  },
-  totalLabel: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#2c3e50',
-  },
-  totalValue: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#007bff',
-  },
-  cashContainer: {
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 10,
-    marginBottom: 15,
-  },
-  changeContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-  },
-  changeLabel: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#555',
-  },
-  changeValue: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: 'green',
-  },
-  upiContainer: {
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginBottom: 15,
-  },
-  qrCode: {
-    width: 200,
-    height: 200,
-    resizeMode: 'contain',
-    borderRadius: 10,
-    marginVertical: 10,
-  },
-  upiId: {
-    textAlign: 'center',
-    marginTop: 10,
-    fontSize: 16,
-    color: '#555',
-  },
-  submitButton: {
-    backgroundColor: '#007bff',
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  submitText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 20,
-    backgroundColor: '#007bff',
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 100,
-  },
-  emptyText: {
-    fontSize: 18,
-    color: '#666',
-    marginBottom: 8,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: '#999',
-  },
-  multilineInput: {
-    height: 100,
-    textAlignVertical: 'top',
-  },
-  billSubHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 5,
-  },
-  billNumber: {
-    fontSize: 12,
-    color: '#666',
-  },
-  billStatus: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    textTransform: 'capitalize',
-  },
-  statusPaid: {
-    backgroundColor: '#d4edda',
-    color: '#155724',
-  },
-  statusPending: {
-    backgroundColor: '#fff3cd',
-    color: '#856404',
-  },
-  statusCancelled: {
-    backgroundColor: '#f8d7da',
-    color: '#721c24',
-  },
-  billNotes: {
-    fontSize: 12,
-    color: '#666',
-    fontStyle: 'italic',
-    marginTop: 5,
-  },
-  fieldLabel: {
-  fontSize: 14,
-  fontWeight: '600',
-  color: '#2c3e50',
-  marginBottom: 5,
-  marginTop: 10,
-  },
-});
-
 export default BillPage;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

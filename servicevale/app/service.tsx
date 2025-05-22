@@ -1,9 +1,10 @@
-import React, {useState,useEffect} from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, Alert, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, Image, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import { Modal } from 'react-native';
 import { useRouter } from 'expo-router';
 import { databases } from '../lib/appwrite';
 import { Query } from 'appwrite';
+import { styles } from '../constants/ServicePage.styles';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = '681c429800281e8a99bd';
@@ -12,7 +13,7 @@ type ServiceKey = 'AC' | 'Washing Machine' | 'Fridge' | 'Microwave';
 
 const ServicePage = () => {
   const [modalVisible, setModalVisible] = useState(false);
-  const [allUsers, setAllUsers] = useState<{id: string, name: string, email: string}[]>([]);
+  const [allUsers, setAllUsers] = useState<{ id: string, name: string }[]>([]);
   const [selectedServiceType, setSelectedServiceType] = useState<ServiceKey>('AC');
   const router = useRouter();
 
@@ -24,19 +25,15 @@ const ServicePage = () => {
           COLLECTION_ID,
           [Query.orderDesc('$createdAt')]
         );
-        
         const users = response.documents.map(doc => ({
           id: doc.$id,
-          name: doc.name,
-          email: doc.email
+          name: doc.name
         }));
-        
         setAllUsers(users);
       } catch (error) {
         console.error('Error fetching users:', error);
       }
     };
-
     fetchAllUsers();
   }, []);
 
@@ -45,14 +42,13 @@ const ServicePage = () => {
     setModalVisible(true);
   };
 
-  const handleApplicantPress = (applicantId: string, applicantName: string, applicantEmail: string) => {
+  const handleApplicantPress = (applicantId: string, applicantName: string) => {
     setModalVisible(false);
     router.push({
       pathname: '/order',
       params: {
         applicantId,
         applicantName,
-        applicantEmail, // Add this
         serviceType: selectedServiceType,
       },
     });
@@ -64,37 +60,35 @@ const ServicePage = () => {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-  <Modal
-    animationType="slide"
-    transparent={true}
-    visible={modalVisible}
-    onRequestClose={() => setModalVisible(false)}
-  >
-    <View style={styles.modalContainer}>
-      <View style={styles.modalContent}>
-        <Text style={styles.modalTitle}>Applicants for this service</Text>
-        {allUsers.length > 0 ? (
-          allUsers.map((user, index) => (
-            <TouchableOpacity key={index} onPress={() => handleApplicantPress(user.id, user.name, user.email)}>
-            <View style={styles.applicantItem}>
-              <Text style={styles.applicantName}>{user.name}</Text>
-              <Text style={styles.applicantEmail}>{user.email}</Text>
-            </View>
-          </TouchableOpacity>
-          ))
-        ) : (
-          <Text style={styles.noApplicantsText}>No applicants yet</Text>
-        )}
-        
-        <TouchableOpacity   
-          style={styles.modalCloseButton}
-          onPress={() => setModalVisible(false)}
-        >
-          <Text style={styles.modalCloseButtonText}>Close</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </Modal>
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Applicants for this service</Text>
+            {allUsers.length > 0 ? (
+              allUsers.map((user, index) => (
+                <TouchableOpacity key={index} onPress={() => handleApplicantPress(user.id, user.name)}>
+                  <View style={styles.applicantItem}>
+                    <Text style={styles.applicantName}>{user.name}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            ) : (
+              <Text style={styles.noApplicantsText}>No applicants yet</Text>
+            )}
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={() => setModalVisible(false)}
+            >
+              <Text style={styles.modalCloseButtonText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       <View style={styles.serviceBox}>
         <View style={styles.imageContainer}>
@@ -172,109 +166,7 @@ const ServicePage = () => {
         </TouchableOpacity>
       </View>
     </ScrollView>
-  );    
+  );
 };
 
 export default ServicePage
-
-const styles = StyleSheet.create({
-  container: {
-    padding: 20,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-  },
-  serviceBox: {
-    width: '100%',
-    backgroundColor: '#f9f9f9',
-    borderRadius: 10,
-    marginBottom: 30,
-    padding: 15,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-    alignItems: 'center',
-  },
-  imageContainer: {
-    width: '100%',
-    borderRadius: 10,
-    overflow: 'hidden', 
-  },
-  image: {
-    width: '100%',
-    height: 200,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  description: {
-    fontSize: 15,
-    color: '#555',
-    textAlign: 'center',
-    marginBottom: 15,
-  },
-  button: {
-    backgroundColor: '#007bff',
-    paddingVertical: 10,
-    paddingHorizontal: 25,
-    borderRadius: 20,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-  },
-  modalContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  modalContent: {
-    width: '80%',
-    backgroundColor: 'white',
-    borderRadius: 10,
-    padding: 20,
-    maxHeight: '60%',
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 15,
-    textAlign: 'center',
-    color: '#333',
-  },
-  applicantItem: {
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  applicantName: {
-    fontSize: 16,
-    color: '#007bff',
-  },
-  applicantEmail: {
-    fontSize: 14,
-    color: '#555',
-  },
-  noApplicantsText: {
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-    paddingVertical: 15,
-  },
-  modalCloseButton: {
-    marginTop: 15,
-    backgroundColor: '#007bff',
-    padding: 10,
-    borderRadius: 5,
-    alignSelf: 'center',
-  },
-  modalCloseButtonText: {
-    color: 'white',
-    fontSize: 16,
-  },
-});
