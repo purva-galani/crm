@@ -390,7 +390,12 @@ const UserDetailsForm = () => {
           </>
         ) : (
           <View style={styles.usersContainer}>
-            <Text style={styles.sectionTitle}>Engineers List</Text>
+            <View style={styles.header}>
+              <Text style={styles.sectionTitle}>Engineers List</Text>
+              <View style={styles.headerCountContainer}>
+                <Text style={styles.headerCountText}>{submittedUsers.length}</Text>
+              </View>
+            </View>
             {isLoading ? (
               <Text>Loading engineers...</Text>
             ) : submittedUsers.length === 0 ? (

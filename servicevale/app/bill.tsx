@@ -12,6 +12,7 @@ const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = 'bill_ID';
 
 type Bill = {
+  $id: string;
   notes: any;
   billNumber: string;
   serviceType: string;
@@ -513,7 +514,12 @@ const BillPage = () => {
           </>
         ) : (
           <View style={styles.billsContainer}>
-            <Text style={styles.sectionTitle}>Recent Bills</Text>
+            <View style={styles.header}>
+              <Text style={styles.sectionTitle}>Recent Bills</Text>
+              <View style={styles.headerCountContainer}>
+                <Text style={styles.headerCountText}>{bills.length}</Text>
+              </View>
+            </View>
             {isLoading ? (
               <Text>Loading bills...</Text>
             ) : bills.length === 0 ? (
@@ -527,9 +533,6 @@ const BillPage = () => {
                   <View style={styles.billHeader}>
                     <Text style={styles.billCustomer}>{bill.customerName}</Text>
                     <View style={styles.amountContainer}>
-                      <TouchableOpacity onPress={() => handleDeleteBill(bill.$id)}>
-                        <Ionicons name="trash" size={20} color="#e74c3c" />
-                      </TouchableOpacity>
                       <Text style={styles.billAmount}>₹{bill.total}</Text>
                     </View>
                   </View>
@@ -639,9 +642,18 @@ const BillPage = () => {
                     </View>
                   )}
                   <View style={styles.modalFooter}>
-                    <TouchableOpacity style={styles.printButton} onPress={handlePrint}>
+                    <TouchableOpacity 
+                      style={[styles.printButton, styles.actionButton]}
+                      onPress={handlePrint}
+                    >
                       <Ionicons name="print" size={20} color="#fff" />
                       <Text style={styles.printButtonText}>Print</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.deleteButton, styles.actionButton]}
+                      onPress={() => handleDeleteBill(selectedBill.$id)}
+                    >
+                      <Text style={styles.printButtonText}>Delete</Text>
                     </TouchableOpacity>
                   </View>
                 </ScrollView>

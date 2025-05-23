@@ -57,6 +57,7 @@ const PendingServicesScreen = () => {
     }
   };
 
+// Update the fetchServices function
   const fetchServices = async () => {
     try {
       const response = await databases.listDocuments(
@@ -64,27 +65,50 @@ const PendingServicesScreen = () => {
         COLLECTION_ID,
         [
           Query.equal('status', 'pending'),
-          Query.orderAsc('serviceDate'),  // First sort by date ascending
-          Query.orderAsc('serviceTime')   // Then sort by time ascending
+          Query.orderAsc('serviceDate'),
+          Query.orderAsc('serviceTime')
         ]
       );
 
-      const formattedServices = response.documents.map(doc => ({
-        id: doc.$id,
-        serviceType: doc.serviceType,
-        clientName: doc.clientName,
-        address: doc.address,
-        phone: doc.phoneNumber,
-        amount: doc.billAmount,
-        status: doc.status,
-        date: new Date(doc.$createdAt).toLocaleString(),
-        serviceBoy: doc.serviceboyName,
-        serviceDate: doc.serviceDate,
-        serviceTime: doc.serviceTime
-      }));
+      const formattedServices = response.documents.map(doc => {
+        // Convert stored yyyy-mm-dd to display dd/mm/yyyy
+        const [year, month, day] = doc.serviceDate.split('-');
+        const displayDate = `${day}/${month}/${year}`;
+        
+        // Convert stored 24-hour time to AM/PM
+        const [hours, minutes] = doc.serviceTime.split(':');
+        const hourNum = parseInt(hours);
+        const ampm = hourNum >= 12 ? 'PM' : 'AM';
+        const displayHour = hourNum % 12 || 12;
+        const displayTime = `${displayHour}:${minutes} ${ampm}`;
+
+        return {
+          id: doc.$id,
+          serviceType: doc.serviceType,
+          clientName: doc.clientName,
+          address: doc.address,
+          phone: doc.phoneNumber,
+          amount: doc.billAmount,
+          status: doc.status,
+          date: new Date(doc.$createdAt).toLocaleString(),
+          serviceBoy: doc.serviceboyName,
+          serviceDate: displayDate, // dd/mm/yyyy format
+          serviceTime: displayTime, // AM/PM format
+          sortDate: doc.serviceDate, // Keep original for sorting
+          sortTime: doc.serviceTime  // Keep original for sorting
+        };
+      });
+
+      // Client-side sorting as fallback
+      formattedServices.sort((a, b) => {
+        if (a.sortDate !== b.sortDate) {
+          return a.sortDate.localeCompare(b.sortDate);
+        }
+        return a.sortTime.localeCompare(b.sortTime);
+      });
 
       setAllServices(formattedServices);
-      setServices(formattedServices); 
+      setServices(formattedServices);
     } catch (error) {
       console.error('Error fetching services:', error);
       Alert.alert('Error', 'Failed to load services');
@@ -194,6 +218,38 @@ const PendingServicesScreen = () => {
     );
   };
 
+  const handleDelete = async (id: string) => {
+    Alert.alert(
+      'Delete Service',
+      'Are you sure you want to delete this service order?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await databases.deleteDocument(
+                DATABASE_ID,
+                COLLECTION_ID,
+                id
+              );
+              
+              // Remove from local state
+              setAllServices(prev => prev.filter(service => service.id !== id));
+              setServices(prev => prev.filter(service => service.id !== id));
+              
+              Alert.alert('Success', 'Service order deleted successfully');
+            } catch (error) {
+              console.error('Error deleting service:', error);
+              Alert.alert('Error', 'Failed to delete service order');
+            }
+          }
+        }
+      ]
+    );
+  };
+
   const renderServiceItem = ({ item }: { item: Service }) => (
     <TouchableOpacity style={styles.serviceCard}>
       <View style={styles.serviceHeader}>
@@ -242,12 +298,21 @@ const PendingServicesScreen = () => {
         </Text>
       </View>
 
-      <TouchableOpacity
-        style={styles.completeButton}
-        onPress={() => handleComplete(item.id)}
-      >
-        <Text style={styles.completeButtonText}>Mark as Completed</Text>
-      </TouchableOpacity>
+      <View style={styles.actionButtons}>
+        <TouchableOpacity
+          style={[styles.completeButton, styles.actionButton]}
+          onPress={() => handleComplete(item.id)}
+        >
+          <Text style={styles.completeButtonText}>Complete</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity
+          style={[styles.deleteButton, styles.actionButton]}
+          onPress={() => handleDelete(item.id)}
+        >
+          <Text style={styles.completeButtonText}>Delete</Text>
+        </TouchableOpacity>
+      </View>
     </TouchableOpacity>
   );
 

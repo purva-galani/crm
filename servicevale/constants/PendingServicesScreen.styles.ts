@@ -78,7 +78,6 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     paddingBottom: 8,
-    backgroundColor: '#FFFFFF',
   },
   headerTitle: {
     fontSize: 18,
@@ -197,5 +196,24 @@ export const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
     fontSize: 14,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  actionButton: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteButton: {
+    marginTop: 12,
+    backgroundColor: '#EF4444',
+    marginLeft: 5,
+    paddingVertical: 10,
+    borderRadius: 8,
   },
 });

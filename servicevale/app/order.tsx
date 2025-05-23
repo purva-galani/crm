@@ -21,6 +21,7 @@ type FormData = {
   status: string;
   serviceDate: string;
   serviceTime: string;
+  timePeriod: 'AM' | 'PM';
 };
 
 const OrderScreen = () => {
@@ -31,10 +32,17 @@ const OrderScreen = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
   
+  // For date picker
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [showTimePicker, setShowTimePicker] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [selectedTime, setSelectedTime] = useState(new Date());
+  const [timeInput, setTimeInput] = useState('12:00'); 
+
+  const formatDateToDMY = (date: Date) => {
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
 
   const [formData, setFormData] = useState<FormData>({
     serviceboyName: applicantName || '',
@@ -44,28 +52,52 @@ const OrderScreen = () => {
     billAmount: '',
     serviceType: serviceType || '',
     status: 'pending',
-    serviceDate: new Date().toISOString().split('T')[0], // Default to today's date
-    serviceTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) // Default to current time
+    serviceDate: formatDateToDMY(new Date()), // Default to today's date in dd/mm/yyyy
+    serviceTime: '12:00', // Default time
+    timePeriod: 'AM' // Default period
   });
+
+  const handleTimeChange = (text: string) => {
+    // Remove any non-digit characters
+    let digits = text.replace(/[^\d]/g, '');
+    
+    // Limit to 4 digits (HHMM)
+    if (digits.length > 4) {
+      digits = digits.substring(0, 4);
+    }
+    
+    // Format with colon
+    let formatted = '';
+    if (digits.length > 2) {
+      formatted = `${digits.substring(0, 2)}:${digits.substring(2)}`;
+    } else if (digits.length > 0) {
+      formatted = digits;
+    }
+    
+    setTimeInput(formatted);
+    // Store the raw value without colon for processing
+    setFormData(prev => ({ ...prev, serviceTime: digits }));
+  };
 
   const handleChange = (name: keyof FormData, value: string) => {
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleTimePeriodChange = (period: 'AM' | 'PM') => {
+    setFormData(prev => ({ ...prev, timePeriod: period }));
   };
 
   const handleDateChange = (event: any, date?: Date) => {
     setShowDatePicker(false);
     if (date) {
       setSelectedDate(date);
-      handleChange('serviceDate', date.toISOString().split('T')[0]);
+      handleChange('serviceDate', formatDateToDMY(date));
     }
   };
 
-  const handleTimeChange = (event: any, time?: Date) => {
-    setShowTimePicker(false);
-    if (time) {
-      setSelectedTime(time);
-      handleChange('serviceTime', time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    }
+  const validateTime = (time: string) => {
+    const timeRegex = /^([0-1]?[0-9]|2[0-3]):([0-5][0-9])$/;
+    return timeRegex.test(time);
   };
 
   const validateForm = () => {
@@ -81,8 +113,8 @@ const OrderScreen = () => {
     if (!formData.serviceDate) {
       newErrors.serviceDate = 'Service date is required';
     }
-    if (!formData.serviceTime) {
-      newErrors.serviceTime = 'Service time is required';
+    if (!formData.serviceTime || !validateTime(formData.serviceTime)) {
+      newErrors.serviceTime = 'Please enter a valid time (HH:MM)';
     }
     return Object.keys(newErrors).length === 0;
   };
@@ -92,6 +124,21 @@ const OrderScreen = () => {
       Alert.alert('Validation Error', 'Please fill all required fields correctly');
       return;
     }
+    
+    // Convert display format to 24-hour format for sorting
+    const [hours, minutes] = formData.serviceTime.split(':');
+    let militaryHours = parseInt(hours, 10);
+    
+    if (formData.timePeriod === 'PM' && militaryHours < 12) {
+      militaryHours += 12;
+    } else if (formData.timePeriod === 'AM' && militaryHours === 12) {
+      militaryHours = 0;
+    }
+    
+    const sortableTime = `${String(militaryHours).padStart(2, '0')}:${minutes}`;
+    const [day, month, year] = formData.serviceDate.split('/');
+    const sortableDate = `${year}-${month}-${day}`;
+
     setIsSubmitting(true);
     try {
       const response = await databases.createDocument(
@@ -106,10 +153,11 @@ const OrderScreen = () => {
           billAmount: formData.billAmount,
           serviceType: formData.serviceType,
           status: 'pending',
-          serviceDate: formData.serviceDate,
-          serviceTime: formData.serviceTime
+          serviceDate: sortableDate,
+          serviceTime: sortableTime
         }
       );
+      
       Alert.alert('Success', 'Order created successfully!');
       router.push({
         pathname: '/pending',
@@ -123,7 +171,7 @@ const OrderScreen = () => {
             status: 'pending',
             serviceboyName: formData.serviceboyName,
             serviceDate: formData.serviceDate,
-            serviceTime: formData.serviceTime,
+            serviceTime: `${formData.serviceTime} ${formData.timePeriod}`,
             createdAt: response.$createdAt
           })
         }
@@ -181,23 +229,50 @@ const OrderScreen = () => {
           </View>
           <View style={styles.field}>
             <Text style={styles.label}>Service Time <Text style={styles.required}>*</Text></Text>
-            <TouchableOpacity 
-              style={styles.input}
-              onPress={() => setShowTimePicker(true)}
-            >
-              <Text>{formData.serviceTime}</Text>
-            </TouchableOpacity>
-            {showTimePicker && (
-              <DateTimePicker
-                value={selectedTime}
-                mode="time"
-                display="default"
-                onChange={handleTimeChange}
+            <View style={styles.timeInputContainer}>
+              <TextInput
+                style={[styles.input, styles.timeInput]}
+                value={timeInput}
+                onChangeText={handleTimeChange}
+                placeholder="HH:MM"
+                keyboardType="numeric"
+                maxLength={5}
               />
-            )}
+              <View style={styles.timePeriodContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.timePeriodButton,
+                    formData.timePeriod === 'AM' && styles.timePeriodButtonActive
+                  ]}
+                  onPress={() => handleTimePeriodChange('AM')}
+                >
+                  <Text style={[
+                    styles.timePeriodText,
+                    formData.timePeriod === 'AM' && styles.timePeriodTextActive
+                  ]}>
+                    AM
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.timePeriodButton,
+                    formData.timePeriod === 'PM' && styles.timePeriodButtonActive
+                  ]}
+                  onPress={() => handleTimePeriodChange('PM')}
+                >
+                  <Text style={[
+                    styles.timePeriodText,
+                    formData.timePeriod === 'PM' && styles.timePeriodTextActive
+                  ]}>
+                    PM
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         </View>
 
+        {/* Rest of your form remains the same */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Client Details</Text>
           <View style={styles.field}>

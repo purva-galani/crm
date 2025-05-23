@@ -21,8 +21,6 @@ type Service = {
   amount: string;
   serviceBoy?: string;
   date: string;
-  time?: string;
-  fullDateTime?: string;
 };
 
 type User = {
@@ -68,38 +66,23 @@ const CompletedServicesScreen = () => {
         ]
       );
 
-      const formattedServices = response.documents.map(doc => {
-        const createdAt = new Date(doc.$createdAt);
-        
-        // Format date as yyyy-mm-dd
-        const formattedDate = createdAt.toISOString().split('T')[0];
-        
-        // Get time in 24-hour format (00-23:00-59)
-        const hours = String(createdAt.getHours()).padStart(2, '0');
-        const minutes = String(createdAt.getMinutes()).padStart(2, '0');
-        const formattedTime = `${hours}:${minutes}`;
-
-        return {
-          id: doc.$id,
-          title: `${doc.serviceType} - ${doc.clientName}`,
-          status: doc.status,
-          serviceType: doc.serviceType,
-          clientName: doc.clientName,
-          address: doc.address,
-          phone: doc.phoneNumber,
-          amount: doc.billAmount,
-          serviceBoy: doc.serviceboyName,
-          date: formattedDate, // yyyy-mm-dd format
-          time: formattedTime, // 24-hour format (HH:MM)
-          fullDateTime: `${formattedDate} ${formattedTime}` // Combined display
-        };
-      });
+      const formattedServices = response.documents.map(doc => ({
+        id: doc.$id,
+        title: `${doc.serviceType} - ${doc.clientName}`,
+        status: doc.status,
+        serviceType: doc.serviceType,
+        clientName: doc.clientName,
+        address: doc.address,
+        phone: doc.phoneNumber,
+        amount: doc.billAmount,
+        serviceBoy: doc.serviceboyName,
+        date: new Date(doc.$createdAt).toLocaleString()
+      }));
 
       setAllCompletedServices(formattedServices);
       setCompletedServices(formattedServices);
     } catch (error) {
       console.error('Error fetching completed services:', error);
-      Alert.alert('Error', 'Failed to load completed services');
     } finally {
       setLoading(false);
     }
@@ -136,9 +119,38 @@ const CompletedServicesScreen = () => {
         console.error('Error parsing completed service:', error);
       }
     }
+
+    if (params.movedService) {
+    try {
+      const movedService = JSON.parse(params.movedService as string);
+      const formattedService = {
+        id: movedService.id,
+        title: `${movedService.serviceType} - ${movedService.clientName}`,
+        status: 'pending', 
+        serviceType: movedService.serviceType,
+        clientName: movedService.clientName,
+        address: movedService.address,
+        phone: movedService.phone,
+        amount: movedService.amount,
+        serviceBoy: movedService.serviceBoy,
+        date: movedService.date || 'Just now',
+        serviceDate: movedService.serviceDate, 
+        serviceTime: movedService.serviceTime  
+      };
+      
+      setAllCompletedServices(prev => [formattedService, ...prev]);
+      setCompletedServices(prev => {
+        if (!selectedServiceBoy || selectedServiceBoy === movedService.serviceBoy) {
+          return [formattedService, ...prev];
+        }
+        return prev;
+      });
+    } catch (error) {
+      console.error('Error parsing moved service:', error);
+    }
+  }
   }, [params.completedService]);
 
-  // Count completed orders by service boy
   const countCompletedByServiceBoy = () => {
     const counts: Record<string, number> = { 'All': allCompletedServices.length };
     
@@ -162,27 +174,67 @@ const CompletedServicesScreen = () => {
     setFilterModalVisible(false);
   };
 
-const renderServiceCard = ({ item }: { item: Service }) => (
-  <TouchableOpacity
-    style={styles.serviceCard}
-    onPress={() => {
-      router.push({
-        pathname: '/bill',
-        params: {
-          serviceData: JSON.stringify({
-            serviceType: item.serviceType,
-            serviceBoyName: item.serviceBoy,
-            customerName: item.clientName,
-            address: item.address,
-            contactNumber: item.phone,
-            serviceCharge: item.amount,
-            serviceDate: item.date,
-            serviceTime: item.time
-          }),
-        },
-      });
-    }}
-  >
+  const handleMoveToPending = async (id: string) => {
+    Alert.alert(
+      'Move to Pending',
+      'Are you sure you want to move this service back to pending?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Move',
+          onPress: async () => {
+            try {
+              await databases.updateDocument(
+                DATABASE_ID,
+                COLLECTION_ID,
+                id,
+                { status: 'pending' }
+              );
+              
+              const serviceToMove = completedServices.find(service => service.id === id);
+              if (serviceToMove) {
+                setAllCompletedServices(prev => prev.filter(service => service.id !== id));
+                setCompletedServices(prev => prev.filter(service => service.id !== id));
+                
+                 router.push({
+                  pathname: '/pending',
+                  params: {
+                    movedService: JSON.stringify({
+                      ...serviceToMove,
+                      status: 'pending'
+                    })
+                  }
+                });
+              }
+            } catch (error) {
+              console.error('Error moving service:', error);
+              Alert.alert('Error', 'Failed to move service to pending');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const renderServiceCard = ({ item }: { item: Service }) => (
+    <TouchableOpacity
+      style={styles.serviceCard}
+      onPress={() => {
+        router.push({
+          pathname: '/bill',
+          params: {
+            serviceData: JSON.stringify({
+              serviceType: item.serviceType,
+              serviceBoyName: item.serviceBoy,
+              customerName: item.clientName,
+              address: item.address,
+              contactNumber: item.phone,
+              serviceCharge: item.amount
+            }),
+          },
+        });
+      }}
+    >
       <View style={styles.serviceHeader}>
         <Text style={styles.serviceType}>{item.serviceType}</Text>
         <View style={[styles.statusBadge, styles.completedBadge]}>
@@ -209,13 +261,21 @@ const renderServiceCard = ({ item }: { item: Service }) => (
           <Text style={styles.detailText}>{Number(item.amount).toLocaleString('en-IN')}</Text>
         </View>
       </View>
-    <View style={styles.serviceFooter}>
-      <Text style={styles.serviceBoyText}>Assigned to: {item.serviceBoy}</Text>
-      <Text style={styles.dateText}>
-        {item.date} {item.time}
-      </Text>
-    </View>
-  </TouchableOpacity>
+      <View style={styles.serviceFooter}>
+        <Text style={styles.serviceBoyText}>Assigned to: {item.serviceBoy}</Text>
+      </View>
+      
+      {/* Add this button to move back to pending */}
+      <TouchableOpacity
+        style={styles.moveToPendingButton}
+        onPress={(e) => {
+          e.stopPropagation(); 
+          handleMoveToPending(item.id);
+        }}
+      >
+        <Text style={styles.moveToPendingButtonText}>Move to Pending</Text>
+      </TouchableOpacity>
+    </TouchableOpacity>
   );
 
   return (
@@ -292,7 +352,7 @@ const renderServiceCard = ({ item }: { item: Service }) => (
       <FlatList
         data={completedServices}
         renderItem={renderServiceCard}
-        keyExtractor={(item) => item.id || Math.random().toString()} // Fallback if id is missing
+        keyExtractor={(item) => item.id || Math.random().toString()} 
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
       />

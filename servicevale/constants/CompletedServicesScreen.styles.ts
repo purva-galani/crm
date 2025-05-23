@@ -80,7 +80,6 @@ container: {
     alignItems: 'center',
     padding: 16,
     paddingBottom: 8,
-    backgroundColor: '#FFFFFF',
   },
   headerTitle: {
     fontSize: 18,
@@ -184,5 +183,17 @@ container: {
     fontSize: 14,
     color: '#9CA3AF',
     marginTop: 8,
+  },
+  moveToPendingButton: {
+    marginTop: 12,
+    backgroundColor: '#F59E0B',
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  moveToPendingButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
   },
 });
