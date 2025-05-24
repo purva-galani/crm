@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
@@ -13,6 +13,7 @@ const COLLECTION_ID = '681d92600018a87c1478';
 
 type FormData = {
   serviceboyName: string;
+  serviceboyEmail: string;
   clientName: string;
   phoneNumber: string;
   address: string;
@@ -25,9 +26,10 @@ type FormData = {
 };
 
 const OrderScreen = () => {
-  const { applicantName, serviceType } = useLocalSearchParams<{
+  const { applicantName, serviceType, applicantEmail } = useLocalSearchParams<{
     applicantName: string;
-    serviceType: string
+    serviceType: string;
+    applicantEmail: string;
   }>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
@@ -35,7 +37,12 @@ const OrderScreen = () => {
   // For date picker
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [timeInput, setTimeInput] = useState('12:00'); 
+
+  // Set current time as default
+  const currentTime = new Date();
+  const defaultHours = currentTime.getHours() > 12 ? currentTime.getHours() - 12 : currentTime.getHours();
+  const defaultMinutes = currentTime.getMinutes();
+  const defaultPeriod = currentTime.getHours() >= 12 ? 'PM' : 'AM';
 
   const formatDateToDMY = (date: Date) => {
     const day = String(date.getDate()).padStart(2, '0');
@@ -46,37 +53,36 @@ const OrderScreen = () => {
 
   const [formData, setFormData] = useState<FormData>({
     serviceboyName: applicantName || '',
+    serviceboyEmail: applicantEmail || '',
     clientName: '',
     phoneNumber: '',
     address: '',
     billAmount: '',
     serviceType: serviceType || '',
     status: 'pending',
-    serviceDate: formatDateToDMY(new Date()), // Default to today's date in dd/mm/yyyy
-    serviceTime: '12:00', // Default time
-    timePeriod: 'AM' // Default period
+    serviceDate: formatDateToDMY(new Date()),
+    serviceTime: `${defaultHours}:${defaultMinutes < 10 ? '0' + defaultMinutes : defaultMinutes}`,
+    timePeriod: defaultPeriod
   });
 
   const handleTimeChange = (text: string) => {
-    // Remove any non-digit characters
-    let digits = text.replace(/[^\d]/g, '');
+    // Remove any non-digit characters except colon
+    let digits = text.replace(/[^0-9:]/g, '');
     
-    // Limit to 4 digits (HHMM)
-    if (digits.length > 4) {
-      digits = digits.substring(0, 4);
+    // Ensure format stays as HH:MM
+    if (digits.length > 2 && !digits.includes(':')) {
+      digits = `${digits.substring(0, 2)}:${digits.substring(2)}`;
     }
     
-    // Format with colon
-    let formatted = '';
-    if (digits.length > 2) {
-      formatted = `${digits.substring(0, 2)}:${digits.substring(2)}`;
-    } else if (digits.length > 0) {
-      formatted = digits;
+    // Limit to 5 characters (HH:MM)
+    if (digits.length > 5) {
+      digits = digits.substring(0, 5);
     }
     
-    setTimeInput(formatted);
-    // Store the raw value without colon for processing
-    setFormData(prev => ({ ...prev, serviceTime: digits }));
+    setFormData(prev => ({ 
+      ...prev, 
+      serviceTime: digits 
+    }));
   };
 
   const handleChange = (name: keyof FormData, value: string) => {
@@ -96,8 +102,16 @@ const OrderScreen = () => {
   };
 
   const validateTime = (time: string) => {
-    const timeRegex = /^([0-1]?[0-9]|2[0-3]):([0-5][0-9])$/;
-    return timeRegex.test(time);
+    if (!time.includes(':')) return false;
+    
+    const [hoursStr, minutesStr] = time.split(':');
+    const hours = parseInt(hoursStr, 10);
+    const minutes = parseInt(minutesStr, 10);
+    
+    // Validate hours (1-12) and minutes (0-59)
+    return !isNaN(hours) && !isNaN(minutes) && 
+           hours >= 1 && hours <= 12 && 
+           minutes >= 0 && minutes <= 59;
   };
 
   const validateForm = () => {
@@ -114,7 +128,7 @@ const OrderScreen = () => {
       newErrors.serviceDate = 'Service date is required';
     }
     if (!formData.serviceTime || !validateTime(formData.serviceTime)) {
-      newErrors.serviceTime = 'Please enter a valid time (HH:MM)';
+      newErrors.serviceTime = 'Please enter a valid time (HH:MM) between 1:00 and 12:59';
     }
     return Object.keys(newErrors).length === 0;
   };
@@ -125,17 +139,18 @@ const OrderScreen = () => {
       return;
     }
     
-    // Convert display format to 24-hour format for sorting
-    const [hours, minutes] = formData.serviceTime.split(':');
-    let militaryHours = parseInt(hours, 10);
+    // Convert 12-hour format to 24-hour format for sorting
+    const [hoursStr, minutesStr] = formData.serviceTime.split(':');
+    let hours = parseInt(hoursStr, 10);
+    const minutes = minutesStr;
     
-    if (formData.timePeriod === 'PM' && militaryHours < 12) {
-      militaryHours += 12;
-    } else if (formData.timePeriod === 'AM' && militaryHours === 12) {
-      militaryHours = 0;
+    if (formData.timePeriod === 'PM' && hours < 12) {
+      hours += 12;
+    } else if (formData.timePeriod === 'AM' && hours === 12) {
+      hours = 0;
     }
     
-    const sortableTime = `${String(militaryHours).padStart(2, '0')}:${minutes}`;
+    const sortableTime = `${String(hours).padStart(2, '0')}:${minutes}`;
     const [day, month, year] = formData.serviceDate.split('/');
     const sortableDate = `${year}-${month}-${day}`;
 
@@ -147,6 +162,7 @@ const OrderScreen = () => {
         ID.unique(),
         {
           serviceboyName: formData.serviceboyName,
+          serviceboyEmail: formData.serviceboyEmail,
           clientName: formData.clientName,
           phoneNumber: formData.phoneNumber,
           address: formData.address,
@@ -170,6 +186,7 @@ const OrderScreen = () => {
             billAmount: formData.billAmount,
             status: 'pending',
             serviceboyName: formData.serviceboyName,
+            serviceboyEmail: formData.serviceboyEmail,
             serviceDate: formData.serviceDate,
             serviceTime: `${formData.serviceTime} ${formData.timePeriod}`,
             createdAt: response.$createdAt
@@ -197,6 +214,12 @@ const OrderScreen = () => {
             <Text style={styles.label}>Service Boy</Text>
             <View style={styles.readOnlyContainer}>
               <Text style={styles.readOnlyText}>{formData.serviceboyName}</Text>
+            </View>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Service Boy Email</Text>
+            <View style={styles.readOnlyContainer}>
+              <Text style={styles.readOnlyText}>{formData.serviceboyEmail}</Text>
             </View>
           </View>
           <View style={styles.field}>
@@ -232,10 +255,10 @@ const OrderScreen = () => {
             <View style={styles.timeInputContainer}>
               <TextInput
                 style={[styles.input, styles.timeInput]}
-                value={timeInput}
+                value={formData.serviceTime}
                 onChangeText={handleTimeChange}
                 placeholder="HH:MM"
-                keyboardType="numeric"
+                keyboardType="numbers-and-punctuation" // Allows numbers and colon
                 maxLength={5}
               />
               <View style={styles.timePeriodContainer}>

@@ -105,16 +105,38 @@ export const styles = StyleSheet.create({
     color: '#9CA3AF',
     marginTop: 8,
   },
+  // completeButton: {
+  //   marginTop: 12,
+  //   backgroundColor: '#10B981',
+  //   paddingVertical: 10,
+  //   borderRadius: 8,
+  //   alignItems: 'center',
+  // },
+  // completeButtonText: {
+  //   color: '#fff',
+  //   fontWeight: '600',
+  //   fontSize: 14,
+  // },
   completeButton: {
-    marginTop: 12,
     backgroundColor: '#10B981',
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center',
+    padding: 10,
+    borderRadius: 5,
+    marginTop: 10,
+    alignItems: 'center'
   },
   completeButtonText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: 'white',
+    fontWeight: 'bold'
+  },
+  headerCountContainer: {
+    backgroundColor: '#E5E7EB',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  headerCountText: {
     fontSize: 14,
+    fontWeight: '600',
+    color: '#111827',
   },
 });

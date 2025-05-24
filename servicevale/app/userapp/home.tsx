@@ -37,6 +37,8 @@ const HomeScreenuser = () => {
       const today = new Date();
       const startOfDay = new Date(today.setHours(0, 0, 0, 0)).toISOString();
       const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString();
+
+      // Fetch today's bills
       const dailyBills = await databases.listDocuments(
         DATABASE_ID,
         COLLECTION_ID,
@@ -45,6 +47,8 @@ const HomeScreenuser = () => {
           Query.orderDesc('date')
         ]
       );
+
+      // Fetch this month's bills
       const monthlyBills = await databases.listDocuments(
         DATABASE_ID,
         COLLECTION_ID,
@@ -53,12 +57,17 @@ const HomeScreenuser = () => {
           Query.orderDesc('date')
         ]
       );
+
+      // Calculate daily revenue
       const dailyTotal = dailyBills.documents.reduce((sum, bill) => {
         return sum + parseFloat(bill.total || 0);
       }, 0);
+
+      // Calculate monthly revenue
       const monthlyTotal = monthlyBills.documents.reduce((sum, bill) => {
         return sum + parseFloat(bill.total || 0);
       }, 0);
+
       setDailyRevenue(dailyTotal);
       setMonthlyRevenue(monthlyTotal);
     } catch (error) {
@@ -69,11 +78,35 @@ const HomeScreenuser = () => {
   const fetchOrders = async () => {
     try {
       setRefreshing(true);
-      const orders = await databases.listDocuments(DATABASE_ID, ORDERS_COLLECTION_ID);
-      const pending = orders.documents.filter(o => o.status === 'pending').length;
-      const completed = orders.documents.filter(o => o.status !== 'pending').length;
-      setPendingCount(pending);
-      setCompletedCount(completed);
+      
+      // First get the current user's email
+      const currentUser = await account.get();
+      const email = currentUser.email;
+
+      // Fetch only pending orders for this specific user
+      const orders = await databases.listDocuments(
+        DATABASE_ID,
+        ORDERS_COLLECTION_ID,
+        [
+          Query.equal('status', 'pending'),
+          Query.equal('serviceboyEmail', email)
+        ]
+      );
+
+      // Count all pending orders for this user
+      setPendingCount(orders.total);
+      
+      // For completed count, we can still count all non-pending for this user
+      const completedOrders = await databases.listDocuments(
+        DATABASE_ID,
+        ORDERS_COLLECTION_ID,
+        [
+          Query.notEqual('status', 'pending'),
+          Query.equal('serviceboyEmail', email)
+        ]
+      );
+      
+      setCompletedCount(completedOrders.total);
     } catch (error) {
       console.error('Appwrite error:', error);
     } finally {
@@ -118,100 +151,98 @@ const HomeScreenuser = () => {
           />
         }
       >
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Service Dashboard</Text>
-          <View style={styles.headerIcons}>
-            <TouchableOpacity
-              style={[styles.notificationIcon, { marginRight: 10 }]}
-              onPress={() => console.log('Notifications pressed')}
-            >
-              <MaterialIcons name="notifications" size={24} color="#fff" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.logoutIcon}
-              onPress={handleLogout}
-            >
-              <MaterialIcons name="logout" size={24} color="#fff" />
-            </TouchableOpacity>
-          </View>
-        </View>
+            <View style={styles.header}>
+            <Text style={styles.headerTitle}>User Dashboard</Text>
+            <View style={styles.headerIcons}>
+                <TouchableOpacity
+                style={[styles.notificationIcon, { marginRight: 10 }]}
+                onPress={() => console.log('Notifications pressed')}
+                >
+                <MaterialIcons name="notifications" size={24} color="#fff" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                style={styles.logoutIcon}
+                onPress={handleLogout}
+                >
+                <MaterialIcons name="logout" size={24} color="#fff" />
+                </TouchableOpacity>
+            </View>
+            </View>
 
-        <View style={styles.revenueContainer}>
-          <View style={[styles.card, styles.dailyRevenue]}>
-            <Text style={styles.cardTitle}>Daily Revenue</Text>
-            <Text style={styles.cardAmount}>₹{dailyRevenue.toLocaleString('en-IN')}</Text>
-            <View style={styles.cardTrend}>
-              <AntDesign name="arrowup" size={14} color="#fff" />
-              <Text style={styles.trendText}>Today</Text>
+            <View style={styles.revenueContainer}>
+            <View style={[styles.card, styles.dailyRevenue]}>
+                <Text style={styles.cardTitle}>Daily Revenue</Text>
+                <Text style={styles.cardAmount}>₹{dailyRevenue.toLocaleString('en-IN')}</Text>
+                <View style={styles.cardTrend}>
+                <AntDesign name="arrowup" size={14} color="#fff" />
+                <Text style={styles.trendText}>Today</Text>
+                </View>
             </View>
-          </View>
-          <View style={[styles.card, styles.monthlyRevenue]}>
-            <Text style={styles.cardTitle}>Monthly Revenue</Text>
-            <Text style={styles.cardAmount}>₹{monthlyRevenue.toLocaleString('en-IN')}</Text>
-            <View style={styles.cardTrend}>
-              <AntDesign name="arrowup" size={14} color="#fff" />
-              <Text style={styles.trendText}>This Month</Text>
-            </View>
-          </View>
-        </View>
 
-        <View style={styles.servicesContainer}>
-          <View style={[styles.card, styles.pendingCard]}>
-            <View style={styles.cardHeader}>
-              <MaterialIcons name="pending-actions" size={24} color="#e67e22" />
-              <Text style={styles.cardTitle}>Pending    Services</Text>
+            <View style={[styles.card, styles.monthlyRevenue]}>
+                <Text style={styles.cardTitle}>Monthly Revenue</Text>
+                <Text style={styles.cardAmount}>₹{monthlyRevenue.toLocaleString('en-IN')}</Text>
+                <View style={styles.cardTrend}>
+                <AntDesign name="arrowup" size={14} color="#fff" />
+                <Text style={styles.trendText}>This Month</Text>
+                </View>
             </View>
-            <Text style={styles.cardCount}>{pendingCount}</Text>
-            <TouchableOpacity
-              style={styles.viewButton}
-              onPress={() => router.push('/userapp/userpending')}
-            >
-              <Text style={styles.viewButtonText}>View All</Text>
-              <AntDesign name="right" size={16} color="#3498db" />
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.card, styles.completedCard]}>
-            <View style={styles.cardHeader}>
-              <MaterialIcons name="check-circle" size={24} color="#27ae60" />
-              <Text style={styles.cardTitle}>Completed Services</Text>
             </View>
-            <Text style={styles.cardCount}>{completedCount}</Text>
-            <TouchableOpacity
-              style={styles.viewButton}
-              onPress={() => router.push('/userapp/usercompleted')}
-            >
-              <Text style={styles.viewButtonText}>View All</Text>
-              <AntDesign name="right" size={16} color="#3498db" />
-            </TouchableOpacity>
-          </View>
-        </View>
-      </ScrollView>
 
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={styles.bottomButton}
-          onPress={() => router.push('/service')}
-        >
-          <MaterialIcons name="car-repair" size={24} color="#3498db" />
-          <Text style={styles.bottomButtonText}>Service</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomButton}
-          onPress={() => router.push('/user')}
-        >
-          <MaterialIcons name="people" size={24} color="#3498db" />
-          <Text style={styles.bottomButtonText}>User</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomButton}
-          onPress={() => router.push('/bill')}
-        >
-          <MaterialIcons name="receipt" size={24} color="#3498db" />
-          <Text style={styles.bottomButtonText}>Bill</Text>
-        </TouchableOpacity>
-      </View>
+            {/* Services Cards */}
+            <View style={styles.servicesContainer}>
+            <View style={[styles.card, styles.pendingCard]}>
+                <View style={styles.cardHeader}>
+                <MaterialIcons name="pending-actions" size={24} color="#e67e22" />
+                <Text style={styles.cardTitle}>Pending    Services</Text>
+                </View>
+                <Text style={styles.cardCount}>{pendingCount}</Text>
+                <TouchableOpacity
+                style={styles.viewButton}
+                onPress={() => router.push('/userapp/userpending')}
+                >
+                <Text style={styles.viewButtonText}>View All</Text>
+                <AntDesign name="right" size={16} color="#3498db" />
+                </TouchableOpacity>
+            </View>
+
+            <View style={[styles.card, styles.completedCard]}>
+                <View style={styles.cardHeader}>
+                <MaterialIcons name="check-circle" size={24} color="#27ae60" />
+                <Text style={styles.cardTitle}>Completed Services</Text>
+                </View>
+                <Text style={styles.cardCount}>{completedCount}</Text>
+                <TouchableOpacity
+                style={styles.viewButton}
+                onPress={() => router.push('/userapp/usercompleted')}
+                >
+                <Text style={styles.viewButtonText}>View All</Text>
+                <AntDesign name="right" size={16} color="#3498db" />
+                </TouchableOpacity>
+            </View>
+            </View>
+        </ScrollView>
+        <View style={styles.bottomBar}>
+            <TouchableOpacity
+                style={styles.bottomButton}
+                onPress={() => router.push('/userapp/userprofile')}
+            >
+                <MaterialIcons name="people" size={24} color="#3498db" />
+                <Text style={styles.bottomButtonText}>User</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+                style={styles.bottomButton}
+                onPress={() => router.push('/userapp/userbill')}
+            >
+                <MaterialIcons name="receipt" size={24} color="#3498db" />
+                <Text style={styles.bottomButtonText}>Bill</Text>
+            </TouchableOpacity>
+        </View>
     </SafeAreaView>
   );
 };
 
 export default HomeScreenuser;
+
+
+  

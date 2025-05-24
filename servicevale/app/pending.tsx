@@ -22,6 +22,7 @@ type Service = {
   serviceBoy: string;
   serviceDate: string;
   serviceTime: string;
+  serviceboyEmail: string;
 };
 
 type User = {
@@ -92,6 +93,7 @@ const PendingServicesScreen = () => {
           status: doc.status,
           date: new Date(doc.$createdAt).toLocaleString(),
           serviceBoy: doc.serviceboyName,
+          serviceboyEmail: doc.serviceboyEmail,
           serviceDate: displayDate, // dd/mm/yyyy format
           serviceTime: displayTime, // AM/PM format
           sortDate: doc.serviceDate, // Keep original for sorting
@@ -135,7 +137,8 @@ const PendingServicesScreen = () => {
           date: 'Just now',
           serviceBoy: newService.serviceboyName,
           serviceDate: newService.serviceDate || '',
-          serviceTime: newService.serviceTime || ''
+          serviceTime: newService.serviceTime || '',
+          serviceboyEmail: newService.serviceboyEmail || ''
         };
         
         // Add to beginning of array (will be sorted properly on next fetch)
@@ -273,7 +276,7 @@ const PendingServicesScreen = () => {
         </View>
 
         <View style={styles.detailRow}>
-          <MaterialIcons name="phone" size={16} color="#6B7280" />
+          <MaterialIcons name="phone" size={16} color="#6B7280"/>
           <Text style={styles.detailText}>{item.phone}</Text>
         </View>
 
@@ -284,7 +287,6 @@ const PendingServicesScreen = () => {
           </Text>
         </View>
       </View>
-
       <View style={styles.serviceFooter}>
         <Text 
           style={styles.serviceBoyText}
