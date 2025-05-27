@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, SafeAreaView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, FlatList, SafeAreaView, TouchableOpacity, Alert, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { databases, account } from '../../lib/appwrite';
 import { Query } from 'appwrite';
 import { styles } from '../../constants/userapp/PendingServicesScreenuser.styles';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { format, isSameDay } from 'date-fns';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = '681d92600018a87c1478';
@@ -22,12 +24,17 @@ type Service = {
   serviceDate: string;
   serviceTime: string;
   serviceboyEmail: string;
+  sortDate: string;
+  sortTime: string;
 };
 
 const PendingServicesScreenUser = () => {
   const [services, setServices] = useState<Service[]>([]);
+  const [allServices, setAllServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [userEmail, setUserEmail] = useState('');
+  const [dateFilter, setDateFilter] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const params = useLocalSearchParams();
   const router = useRouter();
 
@@ -70,10 +77,20 @@ const PendingServicesScreenUser = () => {
           serviceBoy: doc.serviceboyName,
           serviceDate: displayDate,
           serviceTime: displayTime,
-          serviceboyEmail: doc.serviceboyEmail
+          serviceboyEmail: doc.serviceboyEmail,
+          sortDate: doc.serviceDate,
+          sortTime: doc.serviceTime
         };
       });
 
+      formattedServices.sort((a, b) => {
+        if (a.sortDate !== b.sortDate) {
+          return a.sortDate.localeCompare(b.sortDate);
+        }
+        return a.sortTime.localeCompare(b.sortTime);
+      });
+
+      setAllServices(formattedServices);
       setServices(formattedServices);
     } catch (error) {
       console.error('Error fetching services:', error);
@@ -100,18 +117,49 @@ const PendingServicesScreenUser = () => {
             status: 'pending',
             date: 'Just now',
             serviceBoy: newService.serviceboyName,
-            serviceDate: newService.serviceDate || '',
+            serviceDate: newService.serviceDate ? 
+              newService.serviceDate.split('-').reverse().join('/') : '',
             serviceTime: newService.serviceTime || '',
-            serviceboyEmail: newService.serviceboyEmail || ''
+            serviceboyEmail: newService.serviceboyEmail || '',
+            sortDate: newService.serviceDate || '',
+            sortTime: newService.serviceTime || ''
           };
           
-          setServices(prev => [formattedService, ...prev]);
+          setAllServices(prev => [formattedService, ...prev]);
+          setServices(prev => {
+            if (!dateFilter || isSameDay(new Date(newService.serviceDate.split('-').join('/')), dateFilter)) {
+              return [formattedService, ...prev];
+            }
+            return prev;
+          });
         }
       } catch (error) {
         console.error('Error parsing new service:', error);
       }
     }
   }, [params.newService, userEmail]);
+
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(false);
+    if (selectedDate) {
+      setDateFilter(selectedDate);
+      filterByDate(selectedDate);
+    }
+  };
+
+  const filterByDate = (date: Date) => {
+    const filtered = allServices.filter(service => {
+      const [day, month, year] = service.serviceDate.split('/');
+      const serviceDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+      return isSameDay(serviceDate, date);
+    });
+    setServices(filtered);
+  };
+
+  const clearDateFilter = () => {
+    setDateFilter(null);
+    setServices(allServices);
+  };
 
   const handleComplete = async (id: string) => {
     Alert.alert(
@@ -123,21 +171,31 @@ const PendingServicesScreenUser = () => {
           text: 'Complete',
           onPress: async () => {
             try {
+              const completedAt = new Date().toISOString();
+              
               await databases.updateDocument(
                 DATABASE_ID,
                 COLLECTION_ID,
                 id,
-                { status: 'completed' }
+                { 
+                  status: 'completed',
+                  completedAt // Add this new field
+                }
               );
               
+              setAllServices(prev => prev.filter(service => service.id !== id));
               setServices(prev => prev.filter(service => service.id !== id));
               
-              const completedService = services.find(service => service.id === id);
+              const completedService = allServices.find(service => service.id === id);
               if (completedService) {
                 router.push({
                   pathname: '/userapp/usercompleted',
                   params: {
-                    completedService: JSON.stringify(completedService)
+                    completedService: JSON.stringify({
+                      ...completedService,
+                      status: 'completed',
+                      completedAt // Pass the completion timestamp
+                    })
                   }
                 });
               }
@@ -188,7 +246,7 @@ const PendingServicesScreenUser = () => {
 
       <View style={styles.serviceFooter}>
         <Text style={styles.dateText}>
-          {item.serviceDate} • {item.serviceTime}
+          Scheduled on {item.serviceDate} • {item.serviceTime}
         </Text>
       </View>
 
@@ -203,6 +261,41 @@ const PendingServicesScreenUser = () => {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Date Filter Button */}
+        <TouchableOpacity 
+          style={[
+            styles.filterButton,
+            dateFilter && styles.activeFilter
+          ]}
+          onPress={() => setShowDatePicker(true)}
+        >
+          <Text style={styles.filterButtonText}>
+            {dateFilter ? format(dateFilter, 'dd/MM/yy') : 'Filter by Date'}
+          </Text>
+          <MaterialIcons name="event" size={20} color="#fff" />
+        </TouchableOpacity>
+
+      {/* Active Date Filter Display */}
+      {dateFilter && (
+        <View style={styles.activeFiltersContainer}>
+          <Text style={styles.activeFiltersText}>Showing: {format(dateFilter, 'MMMM d, yyyy')}</Text>
+          <TouchableOpacity onPress={clearDateFilter}>
+            <Text style={styles.clearFilterText}>Clear</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Date Picker */}
+      {showDatePicker && (
+        <DateTimePicker
+          value={dateFilter || new Date()}
+          mode="date"
+          display="default"
+          onChange={handleDateChange}
+        />
+      )}
+
+      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Pending Services</Text>
         <View style={styles.headerCountContainer}>
@@ -221,7 +314,12 @@ const PendingServicesScreenUser = () => {
       ) : (
         <View style={styles.emptyState}>
           <MaterialIcons name="pending-actions" size={48} color="#9CA3AF" />
-          <Text style={styles.emptyText}>No pending services assigned to you</Text>
+          <Text style={styles.emptyText}>
+            {dateFilter 
+              ? `No pending services on ${format(dateFilter, 'MMMM d, yyyy')}`
+              : 'No pending services assigned to you'
+            }
+          </Text>
           <Text style={styles.emptySubtext}>All your assigned services are completed</Text>
         </View>
       )}

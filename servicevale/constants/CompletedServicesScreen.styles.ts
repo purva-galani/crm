@@ -1,25 +1,61 @@
-import { Dimensions, StyleSheet } from "react-native";
-
-const { width } = Dimensions.get('window');
+import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
-container: {
+  container: {
     flex: 1,
     backgroundColor: '#F9FAFB',
   },
+  filterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    gap: 8,
+  },
   filterButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#007bff',
+    backgroundColor: '#6B7280',
     padding: 10,
-    margin: 16,
     borderRadius: 8,
+  },
+  activeFilter: {
+    backgroundColor: '#007bff',
   },
   filterButtonText: {
     color: '#fff',
     marginRight: 8,
     fontWeight: '500',
+    fontSize: 14,
+  },
+  activeFiltersContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  activeFiltersText: {
+    color: '#6B7280',
+    fontSize: 14,
+    marginRight: 4,
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#007bff',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+    gap: 4,
+  },
+  filterChipText: {
+    color: '#fff',
+    fontSize: 12,
   },
   modalContainer: {
     flex: 1,
@@ -147,6 +183,7 @@ container: {
     fontSize: 14,
     color: '#374151',
     marginLeft: 8,
+    flexShrink: 1,
   },
   serviceFooter: {
     flexDirection: 'row',
@@ -155,8 +192,9 @@ container: {
     borderTopWidth: 1,
     borderTopColor: '#F3F4F6',
     paddingTop: 12,
+    paddingHorizontal: 8, 
   },
-  dateText: {
+  completedTimeText: {
     fontSize: 12,
     color: '#6B7280',
   },
@@ -164,8 +202,8 @@ container: {
     fontSize: 12,
     color: '#6B7280',
     fontStyle: 'italic',
-    width: 150,           
-    textAlign: 'left',   
+    flex: 1, 
+    marginRight: 8, 
   },
   emptyState: {
     flex: 1,

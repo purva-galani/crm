@@ -1,6 +1,44 @@
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
+  filterRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#6B7280',
+    padding: 10,
+    marginBottom: 16,
+    borderRadius: 8,
+  },
+  activeFilter: {
+    backgroundColor: '#007bff',
+  },
+  filterButtonText: {
+    color: '#fff',
+    marginRight: 8,
+    fontWeight: '500',
+    fontSize: 14,
+  },
+  activeFiltersContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 8,
+  },
+  activeFiltersText: {
+    color: '#6B7280',
+    fontSize: 14,
+  },
+  clearFilterText: {
+    color: '#EF4444',
+    fontSize: 14,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -28,7 +66,6 @@ export const styles = StyleSheet.create({
   },
   billsContainer: {
     flex: 1,
-    marginTop: 20,
   },
   billCard: {
     backgroundColor: "#fff",

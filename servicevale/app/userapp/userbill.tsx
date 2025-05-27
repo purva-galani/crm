@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, Alert, Modal } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Query } from 'appwrite';
 import { databases, account } from '../../lib/appwrite';
 import * as Print from 'expo-print';
 import SignatureScreen from 'react-native-signature-canvas';
 import { styles } from '../../constants/userapp/UserBill.styles';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { format, isSameDay } from 'date-fns';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = 'bill_ID';
@@ -51,6 +53,7 @@ const UserBill = () => {
     serviceCharge: '',
   });
   const [bills, setBills] = useState<Bill[]>([]);
+  const [allBills, setAllBills] = useState<Bill[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [cashGiven, setCashGiven] = useState('');
@@ -61,63 +64,113 @@ const UserBill = () => {
   const [signature, setSignature] = useState<string | null>(null);
   const [isSignatureVisible, setIsSignatureVisible] = useState(false);
   const [userName, setUserName] = useState('');
+  const [dateFilter, setDateFilter] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
-// In UserBill.tsx
-useEffect(() => {
-  const fetchUserAndBills = async () => {
-    try {
-      setIsLoading(true);
-      // Get current user's name
-      const currentUser = await account.get();
-      const userResponse = await databases.listDocuments(
-        DATABASE_ID,
-        '681c429800281e8a99bd', // Users collection ID
-        [Query.equal('email', currentUser.email)]
-      );
-      
-      if (userResponse.documents.length > 0) {
-        const name = userResponse.documents[0].name;
-        setUserName(name);
-        
-        // Check if we have service data from params
-        if (params.serviceData) {
-          try {
-            const serviceData = JSON.parse(params.serviceData as string);
-            setForm({
-              serviceType: serviceData.serviceType || '',
-              serviceBoyName: name, // Use the current user's name
-              customerName: serviceData.customerName || '',
-              address: serviceData.address || '',
-              contactNumber: serviceData.contactNumber || '',
-              serviceCharge: serviceData.serviceCharge || '',
-            });
-            setIsFormVisible(true); // Automatically show the form with pre-filled data
-          } catch (error) {
-            console.error('Error parsing service data:', error);
-          }
-        }
-
-        // Fetch bills for this service boy
-        const billsResponse = await databases.listDocuments(
+  useEffect(() => {
+    const fetchUserAndBills = async () => {
+      try {
+        setIsLoading(true);
+        // Get current user's name
+        const currentUser = await account.get();
+        const userResponse = await databases.listDocuments(
           DATABASE_ID,
-          COLLECTION_ID,
-          [
-            Query.equal('serviceBoyName', name),
-            Query.orderDesc('$createdAt')
-          ]
+          '681c429800281e8a99bd', // Users collection ID
+          [Query.equal('email', currentUser.email)]
         );
-        setBills(billsResponse.documents as unknown as Bill[]);
+        
+        if (userResponse.documents.length > 0) {
+          const name = userResponse.documents[0].name;
+          setUserName(name);
+          
+          // Check if we have service data from params
+          if (params.serviceData) {
+            try {
+              const serviceData = JSON.parse(params.serviceData as string);
+              setForm({
+                serviceType: serviceData.serviceType || '',
+                serviceBoyName: name, // Use the current user's name
+                customerName: serviceData.customerName || '',
+                address: serviceData.address || '',
+                contactNumber: serviceData.contactNumber || '',
+                serviceCharge: serviceData.serviceCharge || '',
+              });
+              setIsFormVisible(true); // Automatically show the form with pre-filled data
+            } catch (error) {
+              console.error('Error parsing service data:', error);
+            }
+          }
+
+          // Fetch bills for this service boy
+          const billsResponse = await databases.listDocuments(
+            DATABASE_ID,
+            COLLECTION_ID,
+            [
+              Query.equal('serviceBoyName', name),
+              Query.orderDesc('$createdAt')
+            ]
+          );
+          const formattedBills = billsResponse.documents as unknown as Bill[];
+          setAllBills(formattedBills);
+          setBills(formattedBills);
+        }
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        Alert.alert('Error', 'Failed to load data');
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error('Error fetching data:', error);
-      Alert.alert('Error', 'Failed to load data');
-    } finally {
-      setIsLoading(false);
+    };
+
+    fetchUserAndBills();
+  }, [params.serviceData]);
+
+  // utils/dateFormatter.ts
+  const formatToAmPm = (dateString: string) => {
+    const date = new Date(dateString);
+    
+    // Format date (day/month/year)
+    const day = date.getDate();
+    const month = date.getMonth() + 1; // Months are 0-based
+    const year = date.getFullYear();
+    
+    // Get hours and minutes
+    let hours = date.getHours();
+    const minutes = date.getMinutes();
+    
+    // Determine AM/PM
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    
+    // Convert to 12-hour format
+    hours = hours % 12;
+    hours = hours ? hours : 12; // the hour '0' should be '12'
+    
+    // Format minutes to always have two digits
+    const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+    
+    return `${day}/${month}/${year} • ${hours}:${minutesStr} ${ampm}`;
+  };
+
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(false);
+    if (selectedDate) {
+      setDateFilter(selectedDate);
+      filterByDate(selectedDate);
     }
   };
 
-  fetchUserAndBills();
-}, [params.serviceData]); // Add params.serviceData to dependency array
+  const filterByDate = (date: Date) => {
+    const filtered = allBills.filter(bill => {
+      const billDate = new Date(bill.date);
+      return isSameDay(billDate, date);
+    });
+    setBills(filtered);
+  };
+
+  const clearDateFilter = () => {
+    setDateFilter(null);
+    setBills(allBills);
+  };
 
   const generateBillNumber = () => {
     const today = new Date();
@@ -303,8 +356,7 @@ useEffect(() => {
           <div class="center-info">
             <h1>Service Vale</h1>
             <p><strong>Bill Number : </strong> ${selectedBill.billNumber}</p>
-            <p><strong>Date : </strong> ${new Date(selectedBill.$createdAt).toLocaleDateString()}</p>
-          </div>
+          <p><strong>Date : </strong> ${new Date(selectedBill.$createdAt).toLocaleDateString()}</p>
           <div class="contact-info">
             <div><strong>Contact : </strong> +91 635 320 2602</div>
             <div><strong>Email : </strong> info@elementskit.com</div>
@@ -415,6 +467,39 @@ useEffect(() => {
     <View style={styles.mainContainer}>
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.heading}>My Bills</Text>
+
+          <TouchableOpacity 
+            style={[
+              styles.filterButton,
+              dateFilter && styles.activeFilter
+            ]}
+            onPress={() => setShowDatePicker(true)}
+          >
+            <Text style={styles.filterButtonText}>
+              {dateFilter ? format(dateFilter, 'dd/MM/yy') : 'Filter by Date'}
+            </Text>
+            <MaterialIcons name="event" size={20} color="#fff" />
+          </TouchableOpacity>
+
+        {/* Active Date Filter Display */}
+        {dateFilter && (
+          <View style={styles.activeFiltersContainer}>
+            <Text style={styles.activeFiltersText}>Showing: {format(dateFilter, 'MMMM d, yyyy')}</Text>
+            <TouchableOpacity onPress={clearDateFilter}>
+              <Text style={styles.clearFilterText}>Clear</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Date Picker */}
+        {showDatePicker && (
+          <DateTimePicker
+            value={dateFilter || new Date()}
+            mode="date"
+            display="default"
+            onChange={handleDateChange}
+          />
+        )}
         
         {isFormVisible ? (
           <>
@@ -528,7 +613,12 @@ useEffect(() => {
               <Text>Loading bills...</Text>
             ) : bills.length === 0 ? (
               <View style={styles.emptyState}>
-                <Text style={styles.emptyText}>No bills found</Text>
+                <Text style={styles.emptyText}>
+                  {dateFilter 
+                    ? `No bills on ${format(dateFilter, 'MMMM d, yyyy')}`
+                    : 'No bills found'
+                  }
+                </Text>
                 <Text style={styles.emptySubtext}>You haven't created any bills yet</Text>
               </View>
             ) : (
@@ -556,7 +646,7 @@ useEffect(() => {
                     <View style={styles.billFooter}>
                       <Text style={styles.billService}>{bill.serviceType}</Text>
                       <Text style={styles.billDate}>
-                        {new Date(bill.date).toLocaleDateString()}
+                        {formatToAmPm(bill.date)}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -634,7 +724,7 @@ useEffect(() => {
                   <View style={styles.detailRow}>
                     <Text style={styles.detailLabel}>Created At :</Text>
                     <Text style={styles.detailValue}>
-                      {new Date(selectedBill.$createdAt || '').toLocaleString()}
+                      {formatToAmPm(selectedBill.$createdAt || '')}
                     </Text>
                   </View>
                   {selectedBill?.signature && (

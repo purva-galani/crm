@@ -183,11 +183,16 @@ const PendingServicesScreen = () => {
           text: 'Complete',
           onPress: async () => {
             try {
+              const completedAt = new Date().toISOString();
+
               await databases.updateDocument(
                 DATABASE_ID,
                 COLLECTION_ID,
                 id,
-                { status: 'completed' }
+                {
+                  status: 'completed',
+                  completedAt,
+                }
               );
               
               setAllServices(prev => prev.filter(service => service.id !== id));
@@ -198,7 +203,11 @@ const PendingServicesScreen = () => {
                 router.push({
                   pathname: '/completed',
                   params: {
-                    completedService: JSON.stringify(completedService)
+                    completedService: JSON.stringify({
+                      ...completedService,
+                      status: 'completed',
+                      completedAt 
+                    })
                   }
                 });
               }
@@ -352,7 +361,7 @@ const PendingServicesScreen = () => {
         <TouchableOpacity 
           style={[
             styles.filterButton,
-            (selectedServiceBoy || filterType === 'serviceBoy') && styles.activeFilter
+            selectedServiceBoy && styles.activeFilter // Only apply active style when a service boy is selected
           ]}
           onPress={() => {
             setFilterType('serviceBoy');
@@ -368,7 +377,7 @@ const PendingServicesScreen = () => {
         <TouchableOpacity 
           style={[
             styles.filterButton,
-            (dateFilter || filterType === 'date') && styles.activeFilter
+            dateFilter && styles.activeFilter // Only apply active style when a date is selected
           ]}
           onPress={() => {
             setFilterType('date');

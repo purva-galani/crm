@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, Alert, Modal } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, Alert, Modal, FlatList, SafeAreaView } from 'react-native';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { Query } from 'appwrite';
 import { databases } from '../lib/appwrite';
 import * as Print from 'expo-print';
 import SignatureScreen from 'react-native-signature-canvas';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { format, isSameDay } from 'date-fns';
 import { styles } from '../constants/BillPage.styles';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = 'bill_ID';
+const USERS_COLLECTION_ID = '681c429800281e8a99bd';
 
 type Bill = {
   $id: string;
@@ -26,6 +29,11 @@ type Bill = {
   change: string;
   $createdAt: string;
   signature?: string;
+};
+
+type User = {
+  id: string;
+  name: string;
 };
 
 const fieldLabels = {
@@ -48,6 +56,7 @@ const BillPage = () => {
     serviceCharge: '',
   });
   const [bills, setBills] = useState<any[]>([]);
+  const [allBills, setAllBills] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [cashGiven, setCashGiven] = useState('');
@@ -57,10 +66,57 @@ const BillPage = () => {
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
   const [isSignatureVisible, setIsSignatureVisible] = useState(false);
+  const [serviceBoys, setServiceBoys] = useState<User[]>([]);
+  const [selectedServiceBoy, setSelectedServiceBoy] = useState<string | null>(null);
+  const [dateFilter, setDateFilter] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
 
   useEffect(() => {
     fetchBills();
+    fetchServiceBoys();
   }, []);
+
+    const formatToAmPm = (dateString: string) => {
+    const date = new Date(dateString);
+    
+    // Format date (day/month/year)
+    const day = date.getDate();
+    const month = date.getMonth() + 1; // Months are 0-based
+    const year = date.getFullYear();
+    
+    // Get hours and minutes
+    let hours = date.getHours();
+    const minutes = date.getMinutes();
+    
+    // Determine AM/PM
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    
+    // Convert to 12-hour format
+    hours = hours % 12;
+    hours = hours ? hours : 12; // the hour '0' should be '12'
+    
+    // Format minutes to always have two digits
+    const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+    
+    return `${day}/${month}/${year} • ${hours}:${minutesStr} ${ampm}`;
+  };
+
+  const fetchServiceBoys = async () => {
+    try {
+      const response = await databases.listDocuments(
+        DATABASE_ID,
+        USERS_COLLECTION_ID
+      );
+      const boys = response.documents.map(doc => ({
+        id: doc.$id,
+        name: doc.name
+      }));
+      setServiceBoys(boys);
+    } catch (error) {
+      console.error('Error fetching service boys:', error);
+    }
+  };
 
   const fetchBills = async () => {
     setIsLoading(true);
@@ -68,17 +124,60 @@ const BillPage = () => {
       const response = await databases.listDocuments(
         DATABASE_ID,
         COLLECTION_ID,
-        [
-          Query.orderDesc('date')
-        ]
+        [Query.orderDesc('$createdAt')]
       );
-      setBills(response.documents);
+      setAllBills(response.documents); // Set allBills with all documents
+      setBills(response.documents);    // Set bills with all documents initially
     } catch (error) {
       console.error('Error fetching bills:', error);
       Alert.alert('Error', 'Failed to fetch bills');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const countBillsByServiceBoy = () => {
+    const counts: Record<string, number> = { 'All': allBills.length };
+    serviceBoys.forEach(boy => {
+      counts[boy.name] = allBills.filter(bill => bill.serviceBoyName === boy.name).length;
+    });
+    return counts;
+  };
+
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(false);
+    if (selectedDate) {
+      setDateFilter(selectedDate);
+      applyFilters(selectedServiceBoy, selectedDate);
+    }
+  };
+  
+    const applyFilters = (serviceBoy: string | null, date: Date | null) => {
+    let filtered = allBills;
+    
+    if (serviceBoy) {
+      filtered = filtered.filter(bill => bill.serviceBoyName === serviceBoy);
+    }
+    
+    if (date) {
+      filtered = filtered.filter(bill => {
+        const billDate = new Date(bill.$createdAt);
+        return isSameDay(billDate, date);
+      });
+    }
+    
+    setBills(filtered);
+  };
+
+    const filterBills = (serviceBoyName: string | null) => {
+    setSelectedServiceBoy(serviceBoyName);
+    applyFilters(serviceBoyName, dateFilter);
+    setFilterModalVisible(false);
+  };
+
+  const clearDateFilter = () => {
+    setDateFilter(null);
+    applyFilters(selectedServiceBoy, null);
   };
 
   const generateBillNumber = () => {
@@ -414,6 +513,117 @@ const BillPage = () => {
     <View style={styles.mainContainer}>
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.heading}>Bill Summary</Text>
+
+        <View style={styles.filterRow}>
+        <TouchableOpacity 
+          style={[
+            styles.filterButton,
+            selectedServiceBoy && styles.activeFilter
+          ]}
+          onPress={() => {
+            setFilterModalVisible(true);
+          }}
+        >
+          <Text style={styles.filterButtonText}>
+            {selectedServiceBoy ? `Boy: ${selectedServiceBoy}` : 'Filter by Boy'}
+          </Text>
+          <MaterialIcons name="filter-list" size={20} color="#fff" />
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={[
+            styles.filterButton,
+            dateFilter && styles.activeFilter
+          ]}
+          onPress={() => setShowDatePicker(true)}
+        >
+          <Text style={styles.filterButtonText}>
+            {dateFilter ? format(dateFilter, 'dd/MM/yy') : 'Filter by Date'}
+          </Text>
+          <MaterialIcons name="event" size={20} color="#fff" />
+        </TouchableOpacity>
+      </View>
+
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={filterModalVisible}
+        onRequestClose={() => setFilterModalVisible(false)}
+      >
+        <View style={styles.modalContainerfilter}>
+          <View style={styles.modalContentfilter}>
+            <Text style={styles.modalTitlefilter}>Select Service Boy</Text>
+            
+            <TouchableOpacity 
+              style={styles.filterOption}
+              onPress={() => filterBills(null)}
+            >
+              <View style={styles.filterOptionContainer}>
+                <Text style={styles.filterOptionText}>All Service Boys</Text>
+                <Text style={styles.countBadge}>{countBillsByServiceBoy()['All']}</Text>
+              </View>
+            </TouchableOpacity>
+            
+            {serviceBoys.map((boy) => (
+              <TouchableOpacity 
+                key={boy.id}
+                style={styles.filterOption}
+                onPress={() => filterBills(boy.name)}
+              >
+                <View style={styles.filterOptionContainer}>
+                  <Text style={styles.filterOptionText}>{boy.name}</Text>
+                  <Text style={styles.countBadge}>{countBillsByServiceBoy()[boy.name] || 0}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+            
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={() => setFilterModalVisible(false)}
+            >
+              <Text style={styles.modalCloseButtonText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+
+      {/* Active filters display */}
+      {(selectedServiceBoy || dateFilter) && (
+        <View style={styles.activeFiltersContainer}>
+          <Text style={styles.activeFiltersText}>Active filters:</Text>
+          
+          {selectedServiceBoy && (
+            <View style={styles.filterChip}>
+              <Text style={styles.filterChipText}>Boy: {selectedServiceBoy}</Text>
+              <TouchableOpacity onPress={() => filterBills(null)}>
+                <MaterialIcons name="close" size={16} color="#fff" />
+              </TouchableOpacity>
+            </View>
+          )}
+          
+          {dateFilter && (
+            <View style={styles.filterChip}>
+              <Text style={styles.filterChipText}>{format(dateFilter, 'dd/MM/yy')}</Text>
+              <TouchableOpacity onPress={clearDateFilter}>
+                <MaterialIcons name="close" size={16} color="#fff" />
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* Date Picker Modal */}
+      {showDatePicker && (
+        <DateTimePicker
+          value={dateFilter || new Date()}
+          mode="date"
+          display="default"
+          onChange={handleDateChange}
+        />
+      )}
+
+
         {isFormVisible ? (
           <>
             <Text style={styles.sectionTitle}>Service Details</Text>
@@ -552,8 +762,8 @@ const BillPage = () => {
                     <View style={styles.billFooter}>
                       <Text style={styles.billService}>{bill.serviceType} by {bill.serviceBoyName}</Text>
                       <Text style={styles.billDate}>
-                        {new Date(bill.date).toLocaleDateString()}
-                      </Text>
+                         {formatToAmPm(bill.$createdAt)}
+                        </Text>
                     </View>
                   </TouchableOpacity>
                 </View>
@@ -629,7 +839,7 @@ const BillPage = () => {
                   <View style={styles.detailRow}>
                     <Text style={styles.detailLabel}>Created At :</Text>
                     <Text style={styles.detailValue}>
-                      {new Date(selectedBill.$createdAt || '').toLocaleString()}
+                      {formatToAmPm(selectedBill.$createdAt || '')}
                     </Text>
                   </View>
                   {selectedBill?.signature && (
