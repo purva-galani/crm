@@ -13,7 +13,7 @@ type ServiceKey = 'AC' | 'Washing Machine' | 'Fridge' | 'Microwave';
 
 const ServicePage = () => {
   const [modalVisible, setModalVisible] = useState(false);
-  const [allUsers, setAllUsers] = useState<{ id: string, name: string, email: string }[]>([]);
+  const [allUsers, setAllUsers] = useState<{ id: string, name: string, email: string, phone: string }[]>([]);
   const [selectedServiceType, setSelectedServiceType] = useState<ServiceKey>('AC');
   const router = useRouter();
 
@@ -29,6 +29,7 @@ const ServicePage = () => {
           id: doc.$id,
           name: doc.name,
           email: doc.email,
+          phone: doc.contactNo
         }));
         setAllUsers(users);
       } catch (error) {
@@ -43,7 +44,7 @@ const ServicePage = () => {
     setModalVisible(true);
   };
 
-  const handleApplicantPress = (applicantId: string, applicantName: string, applicantEmail: string) => {
+  const handleApplicantPress = (applicantId: string, applicantName: string, applicantEmail: string, applicantPhone: string) => {
     setModalVisible(false);
     router.push({
       pathname: '/order',
@@ -52,6 +53,7 @@ const ServicePage = () => {
         applicantName,
         serviceType: selectedServiceType,
         applicantEmail,
+        applicantPhone,
       },
     });
   };
@@ -73,7 +75,7 @@ const ServicePage = () => {
             <Text style={styles.modalTitle}>Applicants for this service</Text>
             {allUsers.length > 0 ? (
               allUsers.map((user, index) => (
-                <TouchableOpacity key={index} onPress={() => handleApplicantPress(user.id, user.name, user.email)}>
+                <TouchableOpacity key={index} onPress={() => handleApplicantPress(user.id, user.name, user.email, user.phone)}>
                   <View style={styles.applicantItem}>
                     <Text style={styles.applicantName}>{user.name}</Text>
                   </View>

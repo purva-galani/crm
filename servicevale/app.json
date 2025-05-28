@@ -12,6 +12,17 @@
       "supportsTablet": true
     },
     "android": {
+      "intentFilters": [
+      {
+        "action": "VIEW",
+        "data": [
+          {
+            "scheme": "whatsapp"
+          }
+        ],
+        "category": ["BROWSABLE", "DEFAULT"]
+      }
+    ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"

@@ -7,6 +7,7 @@ import { Query } from 'appwrite';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { format, isSameDay } from 'date-fns';
 import { styles } from '../constants/PendingServicesScreen.styles'; 
+import { Platform, Linking } from 'react-native';
 
 const DATABASE_ID = '681c428b00159abb5e8b';
 const COLLECTION_ID = '681d92600018a87c1478';
@@ -25,8 +26,10 @@ type Service = {
   serviceDate: string;
   serviceTime: string;
   serviceboyEmail: string;
+  serviceboyContact: string;
   sortDate: string;
   sortTime: string;
+  notificationSent: boolean;
 };
 
 type User = {
@@ -98,10 +101,12 @@ const PendingServicesScreen = () => {
           date: new Date(doc.$createdAt).toLocaleString(),
           serviceBoy: doc.serviceboyName,
           serviceboyEmail: doc.serviceboyEmail,
+          serviceboyContact: doc.serviceboyContact,
           serviceDate: displayDate,
           serviceTime: displayTime,
           sortDate: doc.serviceDate,
-          sortTime: doc.serviceTime
+          sortTime: doc.serviceTime,
+          notificationSent: doc.notificationSent || false,
         };
       });
 
@@ -114,6 +119,9 @@ const PendingServicesScreen = () => {
 
       setAllServices(formattedServices);
       setServices(formattedServices);
+
+      scheduleWhatsAppNotifications(formattedServices);
+
     } catch (error) {
       console.error('Error fetching services:', error);
       Alert.alert('Error', 'Failed to load services');
@@ -143,8 +151,10 @@ const PendingServicesScreen = () => {
             newService.serviceDate.split('-').reverse().join('/') : '',
           serviceTime: newService.serviceTime || '',
           serviceboyEmail: newService.serviceboyEmail || '',
+          serviceboyContact: newService.serviceboyContact || '',
           sortDate: newService.serviceDate || '',
-          sortTime: newService.serviceTime || ''
+          sortTime: newService.serviceTime || '',
+          notificationSent: newService.notificationSent || false,
         };
         
         setAllServices(prev => [formattedService, ...prev]);
@@ -289,6 +299,163 @@ const PendingServicesScreen = () => {
     applyFilters(selectedServiceBoy, null);
   };
 
+  // const scheduleWhatsAppNotifications = (services: Service[]) => {
+  //   services.forEach(service => {
+  //     const [day, month, year] = service.serviceDate.split('/');
+  //     const [time, period] = service.serviceTime.split(' ');
+  //     let [hours, minutes] = time.split(':').map(Number);
+      
+  //     if (period === 'PM' && hours < 12) hours += 12;
+  //     if (period === 'AM' && hours === 12) hours = 0;
+      
+  //     const serviceDate = new Date(
+  //       parseInt(year),
+  //       parseInt(month) - 1,
+  //       parseInt(day),
+  //       hours,
+  //       minutes
+  //     );
+  //     const notificationTime = new Date(serviceDate.getTime() - 2 * 60 * 60 * 1000);
+      
+  //     const now = new Date();
+  //     const delay = notificationTime.getTime() - now.getTime();
+      
+  //     if (delay > 0) {
+  //       setTimeout(() => {
+  //         sendWhatsAppNotification(service);
+  //       }, delay);
+  //     }
+  //   });
+  // };
+  
+  const scheduleWhatsAppNotifications = (services: Service[]) => {
+    services.forEach(service => {
+      // Parse service date/time (from your existing format "DD/MM/YYYY" and "HH:MM AM/PM")
+      const [day, month, year] = service.serviceDate.split('/');
+      const [time, period] = service.serviceTime.split(' ');
+      let [hours, minutes] = time.split(':').map(Number);
+
+      // Convert to 24-hour format
+      if (period === 'PM' && hours < 12) hours += 12;
+      if (period === 'AM' && hours === 12) hours = 0;
+
+      // Create service date object
+      const serviceDate = new Date(
+        parseInt(year),
+        parseInt(month) - 1,
+        parseInt(day),
+        hours,
+        minutes
+      );
+
+      // Calculate notification time (2 hours before)
+      const notificationTime = new Date(serviceDate.getTime() - 2 * 60 * 60 * 1000);
+      const now = new Date();
+      const delay = notificationTime.getTime() - now.getTime();
+
+      // Only schedule if notification time is in the future
+      if (delay > 0) {
+        setTimeout(() => {
+          sendWhatsAppDeepLink(service);
+        }, delay);
+      }
+    });
+  };
+
+    const sendWhatsAppDeepLink = (service: Service) => {
+      // Format the message
+      const message = `Dear ${service.clientName},\n\n` +
+        `Your ${service.serviceType} service is scheduled for:\n` +
+        `📅 Date: ${service.serviceDate}\n` +
+        `⏰ Time: ${service.serviceTime}\n\n` +
+        `Service Provider Details:\n` +
+        `👨‍🔧 Name: ${service.serviceBoy}\n` +
+        `📞 Contact: ${service.serviceboyContact}\n\n` +
+        `Service Amount: ₹${service.amount}\n\n` +
+        `Please be ready for the service.`;
+
+      // Format phone number (remove all non-digit characters)
+      const phone = service.phone.replace(/\D/g, '');
+
+      // Create WhatsApp deep link
+      const whatsappUrl = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(message)}`;
+
+      // Try to open WhatsApp
+      Linking.canOpenURL(whatsappUrl).then(supported => {
+        if (supported) {
+          Linking.openURL(whatsappUrl);
+          console.log('WhatsApp opened successfully');
+        } else {
+          console.log("WhatsApp not installed - falling back to browser");
+          // Fallback: Open web.whatsapp.com
+          const webUrl = `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
+          Linking.openURL(webUrl).catch(err => {
+            console.error("Failed to open WhatsApp Web:", err);
+          });
+        }
+      });
+    };
+
+  const sendWhatsAppNotification = (service: Service) => {
+    // Format the message
+    const message = `Dear ${service.clientName},\n\n` +
+      `Your ${service.serviceType} service is scheduled for:\n` +
+      `📅 Date: ${service.serviceDate}\n` +
+      `⏰ Time: ${service.serviceTime}\n\n` +
+      `Service Provider Details:\n` +
+      `👨‍🔧 Name: ${service.serviceBoy}\n` +
+      `📞 Contact: ${service.serviceboyContact}\n\n` +
+      `Service Amount: ₹${service.amount}\n\n` +
+      `Please be ready for the service. For any queries, contact us.\n\n` +
+      `Thank you for choosing our service!`;
+    
+    // Format phone number (remove any non-digit characters)
+    const phone = service.phone.replace(/\D/g, '');
+    
+    // Create WhatsApp URL
+    const url = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(message)}`;
+    
+    // Try to open WhatsApp
+    Linking.canOpenURL(url).then(supported => {
+      if (supported) {
+        Linking.openURL(url);
+      } else {
+        console.log("WhatsApp is not installed");
+        // You could send an SMS as fallback here
+      }
+    });
+  };
+  
+  const sendManualWhatsAppNotification = (service: Service) => {
+    // Format the message (same as scheduled messages)
+    const message = `Dear ${service.clientName},\n\n` +
+      `Your ${service.serviceType} service is scheduled for:\n` +
+      `📅 Date: ${service.serviceDate}\n` +
+      `⏰ Time: ${service.serviceTime}\n\n` +
+      `Service Provider Details:\n` +
+      `👨‍🔧 Name: ${service.serviceBoy}\n` +
+      `📞 Contact: ${service.serviceboyContact}\n\n` +
+      `Service Amount: ₹${service.amount}\n\n` +
+      `Please be ready for the service. For any queries, contact us.\n\n` +
+      `Thank you for choosing our service!`;
+    
+    // Format phone number (remove any non-digit characters)
+    const phone = service.phone.replace(/\D/g, '');
+    
+    // Create WhatsApp URL
+    const url = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(message)}`;
+    
+    // Try to open WhatsApp
+    Linking.canOpenURL(url).then(supported => {
+      if (supported) {
+        Linking.openURL(url);
+      } else {
+        Alert.alert('Error', 'WhatsApp is not installed');
+        // Optionally offer to send via SMS instead
+      }
+    });
+  };
+
   const renderServiceItem = ({ item }: { item: Service }) => (
     <TouchableOpacity style={styles.serviceCard}>
       <View style={styles.serviceHeader}>
@@ -314,6 +481,12 @@ const PendingServicesScreen = () => {
         <View style={styles.detailRow}>
           <MaterialIcons name="phone" size={16} color="#6B7280"/>
           <Text style={styles.detailText}>{item.phone}</Text>
+        </View>
+        <View style={styles.detailRow}>
+          <MaterialCommunityIcons name="account-cash" size={16} color="#6B7280" />
+          <Text style={styles.detailText}>
+            {item.serviceboyContact || item.serviceboyEmail}
+          </Text>
         </View>
 
         <View style={styles.detailRow}>
@@ -342,6 +515,13 @@ const PendingServicesScreen = () => {
           onPress={() => handleComplete(item.id)}
         >
           <Text style={styles.completeButtonText}>Complete</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.whatsappButton, styles.actionButton]}
+          onPress={() => sendManualWhatsAppNotification(item)}
+        >
+          <MaterialCommunityIcons name="whatsapp" size={20} color="#fff" />
         </TouchableOpacity>
         
         <TouchableOpacity
@@ -377,7 +557,7 @@ const PendingServicesScreen = () => {
         <TouchableOpacity 
           style={[
             styles.filterButton,
-            dateFilter && styles.activeFilter // Only apply active style when a date is selected
+            dateFilter && styles.activeFilter 
           ]}
           onPress={() => {
             setFilterType('date');
