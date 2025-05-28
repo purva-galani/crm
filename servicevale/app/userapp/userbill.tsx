@@ -577,29 +577,6 @@ const UserBill = () => {
       Alert.alert('Print Failed', 'Unable to generate PDF');
     }
   };
-  const handleDeleteBill = (billId: string) => {
-    Alert.alert(
-      'Confirm Delete',
-      'Are you sure you want to delete this bill?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await databases.deleteDocument(DATABASE_ID, COLLECTION_ID, billId);
-              Alert.alert('Deleted', 'Bill has been deleted.');
-              fetchBills();
-            } catch (error) {
-              console.error('Error deleting bill:', error);
-              Alert.alert('Error', 'Failed to delete bill.');
-            }
-          }
-        }
-      ]
-    );
-  };
 
   const resetForm = () => {
     setForm({
@@ -941,12 +918,12 @@ const UserBill = () => {
                       <Ionicons name="logo-whatsapp" size={20} color="#fff" />
                       <Text style={styles.printButtonText}>WhatsApp</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
+                    {/* <TouchableOpacity
                       style={[styles.deleteButton, styles.actionButton]}
                       onPress={() => handleDeleteBill(selectedBill.$id)}
                     >
                       <Text style={styles.printButtonText}>Delete</Text>
-                    </TouchableOpacity>
+                    </TouchableOpacity> */}
                   </View>
                 </ScrollView>
               </>
